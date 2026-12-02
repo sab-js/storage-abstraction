@@ -502,14 +502,15 @@ this._client = new S3Client();
 
 This method is particularly handy if you need to make API calls that are not implemented in this library. The example below shows how the `CopyObjectCommand` is used directly on the service client of the Amazon S3 adapter. The API of the Storage Abstraction does not (yet) offer a method to copy an object that is already stored in the cloud so this can be a way to circumvent that.
 
+
 ```typescript
 const storage = new Storage(config);
 const client = storage.getServiceClient(); // returns an instance of AWS S3Client
 
 const input = {
   Bucket: "destinationbucket",
-  CopySource: "/sourcebucket/HappyFacejpg",
-  Key: "HappyFaceCopyjpg",
+  CopySource: "/sourcebucket/HappyFace.jpg",
+  Key: "HappyFaceCopy.jpg",
 };
 const command = new CopyObjectCommand(input);
 const response = await client.send(command);
@@ -521,6 +522,17 @@ Also implemented as getter:
 const storage = new Storage(config);
 console.log(storage.serviceClient);
 ```
+
+> [!NOTE]
+> You can also access the service client by instantiating an adapter directly.
+
+```typescript
+const clientAzure = new AdapterAzureBlob(config).serviceClient;
+const clientAmazon = new AdapterAmazonS3(config).serviceClient;
+// and so on
+```
+
+You can use this direct instantiation if you have added functionality to one specific adapter that hasn't been implemented in the other adapters. Note however that this also defeats the purpose of this library: to abstract away differences in cloud storage APIs by providing a limited but generic set of API calls.
 
 ## Adapter API
 
