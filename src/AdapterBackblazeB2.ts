@@ -2,8 +2,24 @@ import B2 from "backblaze-b2";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
-import { AdapterConfigBackblazeB2, BackblazeB2Bucket, BucketB2, FileB2, ResultObjectBucketB2, ResultObjectFileB2, ResultObjectFilesB2, } from "./types/adapter_backblaze_b2";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
+import {
+  AdapterConfigBackblazeB2,
+  BackblazeB2Bucket,
+  BucketB2,
+  FileB2,
+  ResultObjectBucketB2,
+  ResultObjectFileB2,
+  ResultObjectFilesB2,
+} from "./types/adapter_backblaze_b2";
 import { getErrorMessage, parseUrl } from "./util";
 
 export class AdapterBackblazeB2 extends AbstractAdapter {
@@ -221,7 +237,9 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
+  protected override async _addFile(
+    params: FileBufferParams | FileStreamParams
+  ): Promise<ResultObject> {
     const { error } = await this.authorize();
     if (error !== null) {
       return { value: null, error };
@@ -376,7 +394,10 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
   }
 
-  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
+  protected override async _removeFile(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObject> {
     const { error } = await this.authorize();
     if (error !== null) {
       return { value: null, error };
@@ -468,7 +489,10 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
+  protected override async _listFiles(
+    bucketName: string,
+    numFiles: number
+  ): Promise<ResultObjectFiles> {
     const { error } = await this.authorize();
     if (error !== null) {
       return { value: null, error };
@@ -488,7 +512,10 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectNumber> {
     const { error } = await this.authorize();
     if (error !== null) {
       return { value: null, error };
@@ -540,7 +567,10 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
   }
 
-  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectBoolean> {
     const { error, value } = await this._sizeOf(bucketName, fileName);
     if (error === null) {
       return { value: true, error: null };

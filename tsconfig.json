@@ -1,9 +1,7 @@
 {
   "compilerOptions": {
     "target": "es6",
-    "lib": [
-      "ES6"
-    ],
+    "lib": ["ES6"],
     "outDir": "build",
     "rootDir": ".",
     "module": "nodenext",
@@ -18,19 +16,9 @@
     "sourceMap": true,
     "declaration": true,
     "preserveConstEnums": true,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-    "typeRoots": [
-      "./node_modules/@types",
-      "./src/types"
-    ]
+    "typeRoots": ["./node_modules/@types", "./src/types"]
   },
-  "files": [
-    "tests/test.jasmine.ts",
-  ],
-  "include": [
-    "src/**/*",
-  ],
+  "include": ["src/**/*", "tests/**/*", "./sync_deps.ts"],
   "exclude": [
     "node_modules",
     "publish",
@@ -43,14 +31,7 @@
     "watchDirectory": "useFsEvents",
     "fallbackPolling": "dynamicPriority",
     "synchronousWatchDirectory": true,
-    "excludeDirectories": [
-      "node_modules",
-      "publish",
-      "build",
-      "toc"
-    ],
-    "excludeFiles": [
-      "copy.ts"
-    ]
+    "excludeDirectories": ["node_modules", "publish", "build", "toc"],
+    "excludeFiles": ["copy.ts"]
   }
 }

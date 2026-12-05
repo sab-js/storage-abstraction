@@ -28,7 +28,7 @@ const getProvider = (): Provider => Provider.B2;
 
 const getConfigError = (): string => "string";
 
-const getServiceClient = (): any => { }; // eslint-disable-line
+const getServiceClient = (): any => {}; // eslint-disable-line
 
 const createBucket = async (name: string, options: Options = {}): Promise<ResultObject> => {
   const error = validateName(name, Provider.B2);
@@ -62,63 +62,63 @@ const addFileFromStream = async (params: FileStreamParams): Promise<ResultObject
   return { value: "public url", error: null };
 };
 
-const addFile = async (
-  params: FileBufferParams | FileStreamParams
-): Promise<ResultObject> => {
+const addFile = async (params: FileBufferParams | FileStreamParams): Promise<ResultObject> => {
   return { value: "public url", error: null };
 };
 
-const getFileAsStream = async (...args:
-  [bucketName: string, fileName: string, options?: StreamOptions] |
-  [fileName: string, options?: StreamOptions]): Promise<ResultObjectStream> => {
+const getFileAsStream = async (
+  ...args:
+    | [bucketName: string, fileName: string, options?: StreamOptions]
+    | [fileName: string, options?: StreamOptions]
+): Promise<ResultObjectStream> => {
   return { value: fs.createReadStream(""), error: null };
 };
 
-const getPublicURL = async (...args:
-  [bucketName: string, fileName: string, options?: Options] |
-  [fileName: string, options?: Options]
+const getPublicURL = async (
+  ...args:
+    | [bucketName: string, fileName: string, options?: Options]
+    | [fileName: string, options?: Options]
 ): Promise<ResultObject> => {
   return Promise.resolve({ value: "url", error: null });
-}
+};
 
-const getSignedURL = async (...args:
-  [bucketName: string, fileName: string, options?: Options] |
-  [fileName: string, options?: Options]
+const getSignedURL = async (
+  ...args:
+    | [bucketName: string, fileName: string, options?: Options]
+    | [fileName: string, options?: Options]
 ): Promise<ResultObject> => {
   return Promise.resolve({ value: "url", error: null });
-}
+};
 
-const getPresignedUploadURL = async (...args:
-  [bucketName: string, fileName: string, options?: Options] |
-  [fileName: string, options?: Options]
+const getPresignedUploadURL = async (
+  ...args:
+    | [bucketName: string, fileName: string, options?: Options]
+    | [fileName: string, options?: Options]
 ): Promise<ResultObjectObject> => {
-  return { value: {}, error: null }
-}
+  return { value: {}, error: null };
+};
 
-
-const removeFile = async (...args:
-  [bucketName: string, fileName: string] |
-  [fileName: string]
+const removeFile = async (
+  ...args: [bucketName: string, fileName: string] | [fileName: string]
 ): Promise<ResultObject> => {
   return { value: "ok", error: null };
 };
 
-const listFiles = async (...args:
-  [bucketName?: string, numFiles?: number] |
-  [numFiles?: number] |
-  [bucketName?: string]): Promise<ResultObjectFiles> => {
+const listFiles = async (
+  ...args: [bucketName?: string, numFiles?: number] | [numFiles?: number] | [bucketName?: string]
+): Promise<ResultObjectFiles> => {
   return { value: [["s", 0]], error: null };
 };
 
-const sizeOf = async (...args:
-  [bucketName: string, fileName: string] |
-  [fileName: string]): Promise<ResultObjectNumber> => {
+const sizeOf = async (
+  ...args: [bucketName: string, fileName: string] | [fileName: string]
+): Promise<ResultObjectNumber> => {
   return { value: 42, error: null };
 };
 
-const fileExists = async (...args:
-  [bucketName: string, fileName: string] |
-  [fileName: string]): Promise<ResultObjectBoolean> => {
+const fileExists = async (
+  ...args: [bucketName: string, fileName: string] | [fileName: string]
+): Promise<ResultObjectBoolean> => {
   return { value: true, error: null };
 };
 
@@ -146,12 +146,12 @@ const adapter: IAdapter = {
   get bucketName() {
     return "bucketName";
   },
-  set bucketName(bucketName: string) { },
+  set bucketName(bucketName: string) {},
   get selectedBucket(): string {
     return "bucketName";
   },
-  set selectedBucket(bucketName: string) { },
-  setSelectedBucket(bucketName: string): void { },
+  set selectedBucket(bucketName: string) {},
+  setSelectedBucket(bucketName: string): void {},
   getSelectedBucket(): string {
     return "bucketName";
   },

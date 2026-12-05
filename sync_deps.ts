@@ -11,7 +11,7 @@ import { execSync } from "child_process";
 // the version number hasn't been increased yet, the patch version is bumped so that the
 // package can be published. Running this script again doesn't bump the version again.
 //
-// usage: ts-node sync_deps.ts
+// usage: tsx sync_deps.ts
 
 type Dependencies = { [key: string]: string };
 
@@ -113,7 +113,9 @@ dirs.forEach((dir) => {
 });
 
 if (bumped.length > 0) {
-  console.log(`\nversion bumped, don't forget to update the changelog of:\n  ${bumped.join("\n  ")}`);
+  console.log(
+    `\nversion bumped, don't forget to update the changelog of:\n  ${bumped.join("\n  ")}`
+  );
 }
 
 if (warnings > 0) {
