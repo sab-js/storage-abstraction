@@ -8,16 +8,20 @@ import { StorageAdapterConfig, Provider } from "../../src/types/general";
 export const emulatedProviders = [
   Provider.LOCAL,
   Provider.S3,
+  Provider.AWS,
+  Provider.B2_S3,
+  Provider.R2,
+  Provider.CUBBIT,
   Provider.MINIO_S3,
   Provider.MINIO,
   Provider.AZURE,
   Provider.GS,
 ];
 
-const s3Host = process.env.EMULATOR_S3_HOST || "localhost";
+const s3Host = process.env.EMULATOR_S3_HOST || "127.0.0.1";
 const s3Port = process.env.EMULATOR_S3_PORT || "9090";
 const azuriteEndpoint = process.env.EMULATOR_AZURITE_ENDPOINT || "http://127.0.0.1:10000";
-const gcsEndpoint = process.env.EMULATOR_GCS_ENDPOINT || "http://localhost:4443";
+const gcsEndpoint = process.env.EMULATOR_GCS_ENDPOINT || "http://127.0.0.1:4443";
 
 // the S3 emulator accepts any credentials
 const accessKeyId = "test";
@@ -35,6 +39,13 @@ export function getEmulatorConfig(provider: string): StorageAdapterConfig | stri
     case Provider.LOCAL:
       return { provider, directory: process.env.LOCAL_DIRECTORY || "tests/test_directory" };
     case Provider.S3:
+    case Provider.AWS:
+    case Provider.B2_S3:
+    case Provider.R2:
+    case Provider.CUBBIT:
+      // these adapters use virtual-hosted style urls (bucket.host) by default, which S3Mock
+      // doesn't handle (createBucket fails with "already exists"); the config is passed on
+      // to the S3Client so we can force path style urls (host/bucket) here
       return {
         provider,
         endpoint: `http://${s3Host}:${s3Port}`,
