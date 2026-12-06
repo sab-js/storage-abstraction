@@ -2,55 +2,45 @@ import { describe, it, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { Storage } from "../../src/Storage";
 import { uniqueBucketName } from "../helpers/uniqueBucketName";
+import { dataPath } from "../helpers/paths";
 import { getConfig } from "../helpers/config";
 import { ok } from "../helpers/ok";
-import { getProbe } from "../helpers/probe";
+import { getBucketProbe } from "../helpers/bucketExists";
 import { Provider } from "../../src/types/general";
 
 const provider = Provider.B2;
 
 describe("delete a bucket", () => {
-  let storage: Storage;
-  let bucketName: string;
+  const storage = new Storage(getConfig(provider));
 
-  beforeEach(async () => {
-    storage = new Storage(getConfig(provider));
-    bucketName = uniqueBucketName(provider);
+  it("deletes an existing bucket", async () => {
+    const bucketName = uniqueBucketName(provider);
     ok(await storage.createBucket(bucketName));
+    assert.equal(await getBucketProbe(storage).exists(bucketName), true);
+    ok(await storage.deleteBucket(bucketName));
+    assert.equal(await getBucketProbe(storage).exists(bucketName), false);
   });
 
-  // it("deletes an existing bucket", async () => {
-  //   ok(await storage.deleteBucket(bucketName));
-  //   assert.equal(await getProbe(storage).bucketExists(bucketName), false);
-  // });
-
   it("deletes a bucket that still contains files", async (t) => {
-    // t.after(async () => {
-    //   ok(await storage.removeFile(bucketName, "image1.jpg"));
-    //   ok(await storage.deleteBucket(bucketName));
-    // });
-
-    const r = ok(
+    // create bucket
+    const bucketName = uniqueBucketName(provider);
+    ok(await storage.createBucket(bucketName));
+    // add a file
+    ok(
       await storage.addFileFromPath({
         bucketName,
-        origPath: "./tests/data/image1.jpg",
+        origPath: dataPath("image1.jpg"),
         targetPath: "image1.jpg",
       })
     );
-    t.log(r);
-    // const r = await storage.deleteBucket(bucketName);
-    // t.log(r.value as string);
-    // assert.notEqual(r.value, null);
+    // delete while not empty
+    ok(await storage.deleteBucket(bucketName));
+    assert.equal(await getBucketProbe(storage).exists(bucketName), false);
   });
 
-  // it("returns a message for a bucket that doesn't exist", async (t) => {
-  //   t.after(async () => {
-  //     ok(await storage.removeFile(bucketName, "image1.jpg"));
-  //     ok(await storage.deleteBucket(bucketName));
-  //   });
-
-  //   const bn = "sab-does-not-exist-" + Date.now();
-  //   const r = await storage.deleteBucket(bn);
-  //   assert.equal(r.value, `No bucket '${bn}' found.`);
-  // });
+  it("returns a message for a bucket that doesn't exist", async (t) => {
+    const bn = "sab-does-not-exist-" + Date.now();
+    const r = await storage.deleteBucket(bn);
+    assert.equal(r.value, `No bucket '${bn}' found.`);
+  });
 });

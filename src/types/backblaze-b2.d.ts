@@ -1,7 +1,6 @@
 /// <reference types="node" />
 
-declare module 'backblaze-b2' {
-
+declare module "backblaze-b2" {
   interface B2InitOptions {
     applicationKeyId: string;
     applicationKey: string;
@@ -72,17 +71,17 @@ declare module 'backblaze-b2' {
 
   interface ListFileNamesOpts extends CommonArgs {
     bucketId: string;
-    // startFileName: string;
+    startFileName: string;
     maxFileCount: number;
-    // delimiter: string;
-    // prefix: string;
+    delimiter: string;
+    prefix: string;
   }
 
   interface ListFileVersionsOpts extends CommonArgs {
     bucketId: string;
-    // startFileName: string;
-    // startFileId: string;
-    // maxFileCount: number;
+    startFileName: string;
+    startFileId: string;
+    maxFileCount: number;
   }
 
   interface ListPartsOpts extends CommonArgs {
@@ -154,7 +153,9 @@ declare module 'backblaze-b2' {
     listFileVersions(opts: ListFileVersionsOpts): Promise<StandardApiResponse>;
 
     listParts(opts: ListPartsOpts): Promise<StandardApiResponse>;
-    hideFile(opts: { bucketId: string; fileName: string } & CommonArgs): Promise<StandardApiResponse>;
+    hideFile(
+      opts: { bucketId: string; fileName: string } & CommonArgs
+    ): Promise<StandardApiResponse>;
     getFileInfo(opts: { fileId: string } & CommonArgs): Promise<StandardApiResponse>;
     getDownloadAuthorization(opts: GetDownloadAuthorizationOpts): Promise<StandardApiResponse>;
     downloadFileByName(opts: DownlaodFileByNameOpts): Promise<StandardApiResponse>;
@@ -181,4 +182,3 @@ declare module 'backblaze-b2' {
 
   export default B2;
 }
-
