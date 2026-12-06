@@ -23,26 +23,26 @@ The storage abstraction API only supports basic storage operations (see [below](
 
 <!--start_toc-->
 
-Documentation|Adapter API|Introspective API|Storage API
-:---|:---|:---|:---
-[1. How it works](#how-it-works)|[listBuckets](#listbuckets)           |[getProvider](#getprovider)|[getAdapter](#getadapter)
-[2. Instantiate a storage](#instantiate-a-storage)|[listFiles](#listfiles)        |[getConfiguration](#getconfiguration)|[switchAdapter](#switchadapter)
-[a. Configuration object](#configuration-object)|[bucketIsPublic](#bucketispublic)|[getConfigurationError](#getconfigurationerror)|
-&nbsp; [b. Configuration URL](#configuration-url)|[bucketExists](#bucketexists)  |[getServiceClient](#getserviceclient)|
-&nbsp; [c. How bucketName is used](#how-bucketname-is-used)|[fileExists](#fileexists)         |[getSelectedBucket](#getselectedbucket)|
-[3. Adapters](#adapters)|[createBucket](#createbucket)|[setSelectedBucket](#setselectedbucket)|
-[4. Adding an adapter](#adding-an-adapter)|[clearBucket](#clearbucket)||
-&nbsp; [a. Add your storage type](#add-your-storage-type)|[deleteBucket](#deletebucket)||
-&nbsp; [b. Define your configuration](#define-your-configuration)|[addFile](#addfile)||
-&nbsp; [c. Adapter class](#adapter-class)|[addFileFromPath](#addfilefrompath)||
-&nbsp; [d. Adapter function](#adapter-function)|[addFileFromBuffer](#addfilefrombuffer)||
-&nbsp; [e. Register your adapter](#register-your-adapter)|[addFileFromStream](#addfilefromstream) ||
-&nbsp; [f. Adding your adapter code to this package](#adding-your-adapter-code-to-this-package)|[getPresignedUploadURL](#getPresignedUploadURL)||
-[5. Tests](#tests)|[getPublicURL](#getpublicurl)||
-[6. Example application](#example-application)|[getSignedURL](#getsignedurl) ||
-[7. Questions and requests](#questions-and-requests)|[getFileAsStream](#getfileasstream)||
-&nbsp;|[removeFile](#removefile)||
-&nbsp;|[sizeOf](#sizeof)||
+| Documentation                                                                                   | Adapter API                                     | Introspective API                               | Storage API                     |
+| :---------------------------------------------------------------------------------------------- | :---------------------------------------------- | :---------------------------------------------- | :------------------------------ |
+| [1. How it works](#how-it-works)                                                                | [listBuckets](#listbuckets)                     | [getProvider](#getprovider)                     | [getAdapter](#getadapter)       |
+| [2. Instantiate a storage](#instantiate-a-storage)                                              | [listFiles](#listfiles)                         | [getConfiguration](#getconfiguration)           | [switchAdapter](#switchadapter) |
+| [a. Configuration object](#configuration-object)                                                | [bucketIsPublic](#bucketispublic)               | [getConfigurationError](#getconfigurationerror) |
+| &nbsp; [b. Configuration URL](#configuration-url)                                               | [bucketExists](#bucketexists)                   | [getServiceClient](#getserviceclient)           |
+| &nbsp; [c. How bucketName is used](#how-bucketname-is-used)                                     | [fileExists](#fileexists)                       | [getSelectedBucket](#getselectedbucket)         |
+| [3. Adapters](#adapters)                                                                        | [createBucket](#createbucket)                   | [setSelectedBucket](#setselectedbucket)         |
+| [4. Adding an adapter](#adding-an-adapter)                                                      | [clearBucket](#clearbucket)                     |                                                 |
+| &nbsp; [a. Add your storage type](#add-your-storage-type)                                       | [deleteBucket](#deletebucket)                   |                                                 |
+| &nbsp; [b. Define your configuration](#define-your-configuration)                               | [addFile](#addfile)                             |                                                 |
+| &nbsp; [c. Adapter class](#adapter-class)                                                       | [addFileFromPath](#addfilefrompath)             |                                                 |
+| &nbsp; [d. Adapter function](#adapter-function)                                                 | [addFileFromBuffer](#addfilefrombuffer)         |                                                 |
+| &nbsp; [e. Register your adapter](#register-your-adapter)                                       | [addFileFromStream](#addfilefromstream)         |                                                 |
+| &nbsp; [f. Adding your adapter code to this package](#adding-your-adapter-code-to-this-package) | [getPresignedUploadURL](#getPresignedUploadURL) |                                                 |
+| [5. Tests](#tests)                                                                              | [getPublicURL](#getpublicurl)                   |                                                 |
+| [6. Example application](#example-application)                                                  | [getSignedURL](#getsignedurl)                   |                                                 |
+| [7. Questions and requests](#questions-and-requests)                                            | [getFileAsStream](#getfileasstream)             |                                                 |
+| &nbsp;                                                                                          | [removeFile](#removefile)                       |                                                 |
+| &nbsp;                                                                                          | [sizeOf](#sizeof)                               |                                                 |
 
 <!--end_toc-->
 
@@ -66,7 +66,7 @@ List of available adapters:
 - [Cubbit](https://www.npmjs.com/package/@sab-js/adapter-cubbit-s3) `npm i @sab-js/adapter-cubbit-s3`
 - [Cloudflare R2](https://www.npmjs.com/package/@sab-js/adapter-cloudflare-s3) `npm i @sab-js/adapter-cloudflare-s3`
 
-It is important to know that `S3` and `Amazon S3` are different adapters; `Amazon S3` only supports Amazon S3 and strict compatible providers whereas `S3` supports Amazon S3 and the partial compatible providers Cubbit, Cloudflare, MinIO S3 and Backblaze S3. The latter adapter exists for historical reasons; originally we tried to create a single adapter for all S3 compatible providers but unfortunately the implementation of S3 differs quite across 'compatible' providers which led to a lot of if-else forking in the code making it hard to read and maintain. 
+It is important to know that `S3` and `Amazon S3` are different adapters; `Amazon S3` only supports Amazon S3 and strict compatible providers whereas `S3` supports Amazon S3 and the partial compatible providers Cubbit, Cloudflare, MinIO S3 and Backblaze S3. The latter adapter exists for historical reasons; originally we tried to create a single adapter for all S3 compatible providers but unfortunately the implementation of S3 differs quite across 'compatible' providers which led to a lot of if-else forking in the code making it hard to read and maintain.
 
 Therefor we decided to write one adapter with a strict Amazon S3 implementation and then write a separate adapters for every S3 compatible provider, extending the Amazon S3 adapter and overriding methods that had to be implemented differently. So far this has lead to 4 new adapters that extend the strict Amazon S3 adapter:
 
@@ -75,11 +75,11 @@ Therefor we decided to write one adapter with a strict Amazon S3 implementation 
 - AdapterCubbitS3
 - AdapterMinioS3
 
->[!NOTE]
->The adapter `AdapterS3` is based on the code of the former version of `AdapterAmazonS3`. This means that if you are using a 1.x.x version of `AdapterAmazonS3` and you want to upgrade, you need to switch to `AdapterS3` or use the S3 adapter that matches your provider.
+> [!NOTE]
+> The adapter `AdapterS3` is based on the code of the former version of `AdapterAmazonS3`. This means that if you are using a 1.x.x version of `AdapterAmazonS3` and you want to upgrade, you need to switch to `AdapterS3` or use the S3 adapter that matches your provider.
 
->[!NOTE]
->You might wonder why all adapter names starts with `sab-adapter`; sab is short for StorageABstraction. Sometimes we may refer to this library as sab or sablib.
+> [!NOTE]
+> You might wonder why all adapter names starts with `sab-adapter`; sab is short for StorageABstraction. Sometimes we may refer to this library as sab or sablib.
 
 When you create a `Storage` instance it creates an instance of an adapter based on the configuration object or url that you provide. Then all API calls to the `Storage` are forwarded to this adapter instance, below a code snippet of the `Storage` class that shows how `createBucket` is forwarded:
 
@@ -123,31 +123,31 @@ The value of the type is one of the enum members of `Provider`:
 
 ```typescript
 export enum Provider {
-  NONE = "none",          // initial value for the abstract adapter, don't use this one
-  LOCAL = "local",        // adapter for local storage (ideal for testing)
-  GCS = "gcs",            // Google Cloud Storage
-  GS = "gs",              // Google Cloud Storage
-  S3 = "s3",              // Amazon S3 and (partly) S3 compatible providers Cubbit, Cloudflare, Minio and Backblaze
-  AWS = "aws",            // Amazon S3 or providers that are fully S3 compatible)
-  AZURE = "azure",        // Azure Storage Blob
-  B2 = "b2",              // BackBlaze B2 using native API with AdapterBackblazeB2
-  BACKBLAZE = "b2",       // BackBlaze B2 using native API with AdapterBackblazeB2
-  B2_S3 = "b2-s3",        // Backblaze B2 using S3 API with AdapterAmazonS3
-  BACKBLAZE_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
-  MINIO = "minio",        // Minio using native API with AdapterMinio
-  MINIO_S3 = "minio-s3",  // Minio using S3 API with AdapterAmazonS3
-  CUBBIT = "cubbit",      // Cubbit uses S3 API with AdapterAmazonS3  
-  R2 = "r2",              // Cloudflare R2 uses S3 API with AdapterAmazonS3    
-  CLOUDFLARE = "r2",      // Cloudflare R2 uses S3 API with AdapterAmazonS3   
+  NONE = "none", // initial value for the abstract adapter, don't use this one
+  LOCAL = "local", // adapter for local storage (ideal for testing)
+  GS = "gs", // Google Cloud Storage
+  GCS = "gs", // alias of GS
+  S3 = "s3", // Amazon S3 and (partly) S3 compatible providers Cubbit, Cloudflare, Minio and Backblaze
+  AWS = "aws", // Amazon S3 or providers that are fully S3 compatible)
+  AZURE = "azure", // Azure Storage Blob
+  B2 = "b2", // BackBlaze B2 using native API with AdapterBackblazeB2
+  BACKBLAZE = "b2", // alias of B2
+  B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
+  BACKBLAZE_S3 = "b2-s3", // alias of B2_S3
+  MINIO = "minio", // Minio using native API with AdapterMinio
+  MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterAmazonS3
+  CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterAmazonS3
+  R2 = "r2", // Cloudflare R2 uses S3 API with AdapterAmazonS3
+  CLOUDFLARE = "r2", // alias of R2
 }
 ```
 
 The Storage instance is only interested in the provider so it checks if the provider is valid and then passes the rest of the configuration on to the adapter constructor. It is the responsibility of the adapter to perform further checks on the configuration. I.e. if all mandatory values are available such as credentials or an endpoint.
 
->[!NOTE]
-> Some adapters have two entries, for instance the keys `Provider.BACKBLAZE` and `Provider.B2` both have value `b2` and use both `AdapterBackblazeB2`.
+> [!NOTE]
+> Some providers have an alias member, for instance `Provider.BACKBLAZE` is an alias of `Provider.B2`: both have the value `b2`, so `storage.getProvider() === Provider.BACKBLAZE` and `storage.getProvider() === Provider.B2` are equivalent. In a configuration object or url you can also use the alternative names `gcs`, `backblaze`, `backblaze-s3` and `cloudflare`; they are resolved to `gs`, `b2`, `b2-s3` and `r2` respectively.
 
->[!NOTE]
+> [!NOTE]
 > Although there are 16 keys in the enum, there are only 11 adapters supporting 7 different cloud storage providers. The providers Minio and Backblaze B2 have both a native API and support for the S3 API.
 
 ### Configuration object
@@ -181,8 +181,8 @@ The protocol part of the url defines the storage provider and must match the val
 
 - `local://` &rarr; local storage
 - `aws://` &rarr; Amazon S3 (and fully S3 compatible providers)
-- `gcs://` &rarr; Google Cloud
 - `gs://` &rarr; Google Cloud
+- `gcs://` &rarr; Google Cloud (alias of `gs://`)
 - `azure://` &rarr; Azure Blob Storage
 - `s3://` &rarr; Amazon S3 (and partly S3 compatibles: Backblaze, Cloudflare, Cubbit and MinIO)
 - `minio://` &rarr; MinIO
@@ -362,26 +362,26 @@ The adapters are the key part of this library; where the `Storage` is merely a t
 
 A description of the available adapters; what the configuration objects and URLs look like and what the default values are can be found in the README of the adapter packages:
 
-| provider          | npm command                                  | readme                                                                                                    |
-| ------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Local storage | `npm i @sab-js/adapter-local`        | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-local?activeTab=readme)        |
-| Amazon S3     | `npm i @sab-js/adapter-amazon-s3`    | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-amazon-s3?activeTab=readme)    |
-| Azure Blob    | `npm i @sab-js/adapter-azure-blob`   | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-azure-blob?activeTab=readme)   |
-| Backblaze B2  | `npm i @sab-js/adapter-backblaze-b2` | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-backblaze-b2?activeTab=readme) |
-| Google Cloud  | `npm i @sab-js/adapter-google-cloud` | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-google-cloud?activeTab=readme) |
-| MinIO         | `npm i @sab-js/adapter-minio`        | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-minio?activeTab=readme)        |
-| S3            | `npm i @sab-js/adapter-s3`           | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-s3?activeTab=readme)    |
-| Backblaze B2 S3 | `npm i @sab-js/adapter-backblaze-s3`  | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-backblaze-s3?activeTab=readme)    |
-| Cubbit        | `npm i @sab-js/adapter-cubbit-s3`    | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-cubbit-s3?activeTab=readme)    |
-| Cloudflare R2 | `npm i @sab-js/adapter-cloudflare-s3` | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-cloudflare-s3?activeTab=readme)    |
-| MinIO S3      | `npm i @sab-js/adapter-minio-s3`    | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-minio-s3?activeTab=readme)    |
+| provider        | npm command                           | readme                                                                                             |
+| --------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Local storage   | `npm i @sab-js/adapter-local`         | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-local?activeTab=readme)         |
+| Amazon S3       | `npm i @sab-js/adapter-amazon-s3`     | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-amazon-s3?activeTab=readme)     |
+| Azure Blob      | `npm i @sab-js/adapter-azure-blob`    | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-azure-blob?activeTab=readme)    |
+| Backblaze B2    | `npm i @sab-js/adapter-backblaze-b2`  | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-backblaze-b2?activeTab=readme)  |
+| Google Cloud    | `npm i @sab-js/adapter-google-cloud`  | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-google-cloud?activeTab=readme)  |
+| MinIO           | `npm i @sab-js/adapter-minio`         | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-minio?activeTab=readme)         |
+| S3              | `npm i @sab-js/adapter-s3`            | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-s3?activeTab=readme)            |
+| Backblaze B2 S3 | `npm i @sab-js/adapter-backblaze-s3`  | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-backblaze-s3?activeTab=readme)  |
+| Cubbit          | `npm i @sab-js/adapter-cubbit-s3`     | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-cubbit-s3?activeTab=readme)     |
+| Cloudflare R2   | `npm i @sab-js/adapter-cloudflare-s3` | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-cloudflare-s3?activeTab=readme) |
+| MinIO S3        | `npm i @sab-js/adapter-minio-s3`      | [**npm.com&#8599;**](https://www.npmjs.com/package/@sab-js/adapter-minio-s3?activeTab=readme)      |
 
 You can also add more adapters yourself very easily, see [below](#adding-more-adapters).
 
->[!NOTE] 
+> [!NOTE]
 > Note that the S3 adapter supports Amazon, Cubbit, Cloudflare R2 and the S3 API of Backblaze B2 and Minio.
 > The Amazon S3 adapter only supports Amazon and fully compatible S3 providers
-> It is recommended to use the provider specific S3 adapter (e.g. MinIO S3 `sab-adapter-minio-s3`) instead of the generic S3 adapter. 
+> It is recommended to use the provider specific S3 adapter (e.g. MinIO S3 `sab-adapter-minio-s3`) instead of the generic S3 adapter.
 
 ## Adapter Introspect API
 
@@ -401,6 +401,7 @@ Also implemented as getter:
 const storage = new Storage(config);
 console.log(storage.provider);
 ```
+
 <hr>
 
 ### getSelectedBucket
@@ -417,6 +418,7 @@ Also implemented as getter:
 const storage = new Storage(config);
 console.log(storage.bucketName);
 ```
+
 <hr>
 
 ### setSelectedBucket
@@ -501,7 +503,6 @@ this._client = new S3Client();
 ```
 
 This method is particularly handy if you need to make API calls that are not implemented in this library. The example below shows how the `CopyObjectCommand` is used directly on the service client of the Amazon S3 adapter. The API of the Storage Abstraction does not (yet) offer a method to copy an object that is already stored in the cloud so this can be a way to circumvent that.
-
 
 ```typescript
 const storage = new Storage(config);
@@ -610,16 +611,17 @@ export type ResultObjectBoolean = {
   value: boolean | null;
 };
 ```
+
 Check if the bucket is publicly accessible.
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
->[!NOTE]
+> [!NOTE]
 > Both Cloudflare R2 and Cubbit do not provide a way to check if a bucket is public. You have to check this in the respective web consoles. Using this method return an error `{Cubbit | Cloudflare} does not support checking if a bucket is public, please use the {Cubbit | Cloudflare} web console";`
 
->[!NOTE]
+> [!NOTE]
 > If you are connected to Azure using a SAS token this method will return an error: "This request is not authorized to perform this operation using this permission."
-> Please use any of the other ways to login to Azure if you want to use this method. 
+> Please use any of the other ways to login to Azure if you want to use this method.
 
 <hr>
 
@@ -679,7 +681,7 @@ createBucket(...args:
 
 ```typescript
 type Options {
-  public: boolean, 
+  public: boolean,
   [anykey]: any
 };
 ```
@@ -693,43 +695,45 @@ export interface ResultObject {
 }
 ```
 
-Creates a new bucket. If successful, value will hold a string "ok". You can provide extra storage-specific settings such as access rights using the `options` object. 
+Creates a new bucket. If successful, value will hold a string "ok". You can provide extra storage-specific settings such as access rights using the `options` object.
 
-If you want to create a public bucket add a key `public` to the options object and set its value to `true`. 
+If you want to create a public bucket add a key `public` to the options object and set its value to `true`.
 
 By default a bucket is private and has no versioning.
 
 Fails if the bucket already exists. This is done because bucket names must be globally unique so if the bucket already exists it might have been created by someone else and may therefor not be accessible for you.
 
->[!NOTE]
-> Setting `public` to true equals `access='blob'` in Azure Blob Storage; if you want to set your bucket to another access level you add it to the options object: 
+> [!NOTE]
+> Setting `public` to true equals `access='blob'` in Azure Blob Storage; if you want to set your bucket to another access level you add it to the options object:
+>
 > ```typescript
 > // set custom access level
-> createBucket("test", {access: "container"});
->```
+> createBucket("test", { access: "container" });
+> ```
 
->[!NOTE]
-> Cloudflare R2 and the S3 API of Backblaze don't support creating a public bucket; please use the web console of these services to make your bucket public. 
+> [!NOTE]
+> Cloudflare R2 and the S3 API of Backblaze don't support creating a public bucket; please use the web console of these services to make your bucket public.
 
->[!NOTE]
->Cloudflare R2 only supports public buckets if you add a custom domain to your bucket, see [the documentation](https://developers.cloudflare.com/r2/buckets/public-buckets/#managed-public-buckets-through-r2dev) on the Cloudflare site. You can add a custom domain to your bucket in the Cloudflare Console.
+> [!NOTE]
+> Cloudflare R2 only supports public buckets if you add a custom domain to your bucket, see [the documentation](https://developers.cloudflare.com/r2/buckets/public-buckets/#managed-public-buckets-through-r2dev) on the Cloudflare site. You can add a custom domain to your bucket in the Cloudflare Console.
 
->[!NOTE]
+> [!NOTE]
 > Cubbit allows you to create a public bucket but if you want the files stored in the bucket to be public as well you need to add `{ACL: "public-read"}` or `{ACL: "public-read-write"}` to the options object of `addFileFromPath`, `addFileFromBuffer` and `addFileFromStream` as well:
->```typescript
+>
+> ```typescript
 > addFileFromPath({
 >   bucketName: "test",
 >   origPath: "path/to/your/file.ext",
 >   targetPath: "new-name.ext",
 >   options: {
 >     ACL: "public-read",
->   }
->});
->```
+>   },
+> });
+> ```
+>
 > Note that adding `{ACL: "public-read"}` or `{ACL: "public-read-write"}` also makes files in a private bucket publicly accessible!
 
-
-If the bucket was created successfully the `value` key will hold the string "ok". 
+If the bucket was created successfully the `value` key will hold the string "ok".
 
 If you wanted to create a public bucket and the bucket couldn't be made public because Backblaze with S3 API and Cloudflare R2 don't support it, `value` will hold `Bucket ${bucketName} created successfully but you can only make this bucket public using the ${provider} web console`.
 
@@ -737,7 +741,7 @@ If the bucket exists or if creating the bucket fails for another reason the `err
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
-> [!NOTE] 
+> [!NOTE]
 > dependent on the type of storage and the credentials used, you may need extra access rights for this action. E.g.: sometimes a user may only access the contents of one single bucket and has no rights to create a new bucket. Additionally you may not have the rights to create a public bucket.
 
 <hr>
@@ -840,7 +844,7 @@ The key `bucketName` is optional; if you don't pass a value the selected bucket 
 
 If the call is successful `value` will hold the string "ok".
 
->[!NOTE]
+> [!NOTE]
 > For Cubbit: if you want the files stored in a public bucket to be public as well you need to add `{ACL: "public-read"}` or `{ACL: "public-read-write"}` to the options object.
 
 <hr>
@@ -885,7 +889,7 @@ If the call is successful `value` will hold the string "ok".
 
 This method is particularly handy when you want to move uploaded files directly to the storage, for instance when you use Express.Multer with [MemoryStorage](https://github.com/expressjs/multer#memorystorage).
 
->[!NOTE]
+> [!NOTE]
 > For Cubbit: if you want the files stored in a public bucket to be public as well you need to add `{ACL: "public-read"}` or `{ACL: "public-read-write"}` to the options object.
 
 <hr>
@@ -906,7 +910,7 @@ export type FileStreamParams = {
   options?: {
     [id: string]: any;
     checkIfBucketExists: boolean;
-    ACL?: string // for Cubbit S3
+    ACL?: string; // for Cubbit S3
   };
 };
 ```
@@ -930,8 +934,7 @@ If the call is successful `value` will hold the string "ok".
 
 This method is particularly handy when you want to store files while they are being processed; for instance if a user has uploaded a full-size image and you want to store resized versions of this image in the storage; you can pipe the output stream of the resizing process directly to the storage.
 
-
->[!NOTE]
+> [!NOTE]
 > For Cubbit: if you want the files stored in a public bucket to be public as well you need to add `{ACL: "public-read"}` or `{ACL: "public-read-write"}` to the options object.
 
 <hr>
@@ -939,25 +942,26 @@ This method is particularly handy when you want to store files while they are be
 ### getPresignedUploadURL
 
 ```typescript
-getPresignedUploadURL(  
+getPresignedUploadURL(
   [bucketName: string, fileName: string, options?: Options] |
   [fileName: string, options?: Options]
 ): Promise<ResultObjectObject>;
 ```
+
 Options:
 
 ```typescript
 type Options = {
-  expiresIn?: number,
-  [id: string]: any,
-}
+  expiresIn?: number;
+  [id: string]: any;
+};
 ```
 
 return type:
 
 ```typescript
 export interface ResultObject {
-  value: { url: string, [id: string]: any, } | null;
+  value: { url: string; [id: string]: any } | null;
   error: string | null;
 }
 ```
@@ -984,7 +988,7 @@ const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
   fields: [
     "x-amz-server-side-encryption": "AES256",
     acl: "bucket-owner-full-control",
-  ] 
+  ]
 });
 
 // Process the result in Node 18+ using Node native fetch and FormData:
@@ -1015,22 +1019,23 @@ const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
     add: true,
     create: true,
     write: true,
-  }
+  },
 });
 
 // Process the result in Node 18+ using Node native fetch PUT:
 
-const {value: {url}} = r;
+const {
+  value: { url },
+} = r;
 const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 
 response = await fetch(url, {
-    method: 'PUT',
-    body: fileBuffer,
-    headers: {
-        'x-ms-blob-type': 'BlockBlob',
-    }
+  method: "PUT",
+  body: fileBuffer,
+  headers: {
+    "x-ms-blob-type": "BlockBlob",
+  },
 });
-
 ```
 
 #### Backblaze B2 (native API)
@@ -1040,47 +1045,50 @@ const r = await storage.getPresignedUploadURL("the-bucket");
 
 // Process the result in Node 18+ using Node native fetch POST:
 
-const {value: {url, authToken}} = r;
+const {
+  value: { url, authToken },
+} = r;
 const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 
 response = await fetch(url, {
-    method: 'POST',
-    body: fileBuffer,
-    headers: {
-        "Authorization": authToken,
-        "X-Bz-File-Name": "test.jpg", 
-        "Content-Type": "image/jpeg",
-        "X-Bz-Content-Sha1": crypto.createHash("sha1").update(fileBuffer).digest("hex"),
-        "X-Bz-Info-Author": "sab-test" // anything goes
-    }
+  method: "POST",
+  body: fileBuffer,
+  headers: {
+    Authorization: authToken,
+    "X-Bz-File-Name": "test.jpg",
+    "Content-Type": "image/jpeg",
+    "X-Bz-Content-Sha1": crypto.createHash("sha1").update(fileBuffer).digest("hex"),
+    "X-Bz-Info-Author": "sab-test", // anything goes
+  },
 });
-
 ```
-> [!NOTE] 
-> You don't have to specify a filename and there are no options such as `expiresIn` available. The Backblaze B2 upload url is standard valid for 24 hours and this isn't customizable
 
+> [!NOTE]
+> You don't have to specify a filename and there are no options such as `expiresIn` available. The Backblaze B2 upload url is standard valid for 24 hours and this isn't customizable
 
 #### Google Cloud Storage
 
 ```typescript
 const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
-  expiresIn: 3600,    // seconds, default 300
-  version: "v4",    // either "v2" or "v4", defaults to "v4"
-  action: "write",  // either "write", "read", "delete" or "resumable", defaults to "write"
+  expiresIn: 3600, // seconds, default 300
+  version: "v4", // either "v2" or "v4", defaults to "v4"
+  action: "write", // either "write", "read", "delete" or "resumable", defaults to "write"
   contentType: "application/octet-stream", // set content type to match your file type or use the default "application/octet-stream" that works in any case
 });
 
 // Process the result in Node 18+ using Node native fetch PUT:
 
-const {value: {url}} = r;
+const {
+  value: { url },
+} = r;
 const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 
 response = await fetch(url, {
-    method: 'PUT',
-    body: fileBuffer,
-    headers: {
-        "Content-Type": "application/octet-stream" // content type must match with the value specified above!
-    }
+  method: "PUT",
+  body: fileBuffer,
+  headers: {
+    "Content-Type": "application/octet-stream", // content type must match with the value specified above!
+  },
 });
 ```
 
@@ -1088,20 +1096,22 @@ response = await fetch(url, {
 
 ```typescript
 const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
-  expiresIn: 3600,    // seconds, default 300
+  expiresIn: 3600, // seconds, default 300
 });
 
 // Process the result in Node 18+ using Node native fetch PUT:
 
-const {value: {url}} = r;
+const {
+  value: { url },
+} = r;
 const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 
 response = await fetch(url, {
-    method: 'PUT',
-    body: fileBuffer,
-    headers: {
-        "Content-Type": "application/octet-stream"
-    }
+  method: "PUT",
+  body: fileBuffer,
+  headers: {
+    "Content-Type": "application/octet-stream",
+  },
 });
 ```
 
@@ -1109,7 +1119,7 @@ response = await fetch(url, {
 
 ### getPublicURL
 
-```typescript
+````typescript
 getPublicURL(...args:
   [bucketName: string, fileName: string, options?: Options] |
   [fileName: string, options?: Options]
@@ -1123,7 +1133,7 @@ type Options {
   noCheck?: boolean;
   withoutDirectory?: boolean; // only for the local adapter
 }
-```
+````
 
 return type:
 
@@ -1134,13 +1144,14 @@ export type ResultObject = {
 };
 ```
 
-Returns the public url of the file. Returns an error if the bucket is not public. 
+Returns the public url of the file. Returns an error if the bucket is not public.
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
 With the `noCheck` key in the options object set to `true` you can bypass the check if the bucket is actually public. Using this the method will always return a url. The bypass was put in place because Cubbit and Backblaze S3 don't support checking if a bucket is public using their API; you can only check this using the web console of Cubbit and Backblaze respectively. You should only use this bypass if you are sure the bucket is public otherwise the url returned will be unreachable.
 
 The Amazon S3 SDK doesn't have a method to retrieve a public url, instead the url is composed of known data using a cloud service specific template:
+
 - Amazon: `https://${bucket_name}.s3.${region}.amazon.com/${file_name}`
 - Backblaze S3: `https://${bucket_name}.s3.${region}.backblazeb2.com/${file_name}`
 - Cloudflare: N/A, see below
@@ -1181,7 +1192,7 @@ param type:
 ```typescript
 export Options {
   expiresIn: number // number of seconds the url is valid, defaults to a week (604800)
-  [id: string]: any; 
+  [id: string]: any;
 }
 ```
 
@@ -1194,13 +1205,13 @@ export type ResultObject = {
 };
 ```
 
-Returns a signed url of the file. 
+Returns a signed url of the file.
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
 Because the local adapter does not support signed urls, this method behaves exactly the same as `getPublicURL` when using the local adapter, see previous section.
 
-> [!NOTE] 
+> [!NOTE]
 > If you are connected to Azure using the password less option or with a SAS token you get an error: "Can only generate the SAS when the client is initialized with a shared key credential"
 > Please use any of the other ways to login to Azure if you want to use this method.
 
@@ -1277,11 +1288,11 @@ Removes a file from the bucket. Does not fail if the file doesn't exist.
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
-If the bucket can not be found an error will be returned: `No bucket ${bucketname} found`. 
+If the bucket can not be found an error will be returned: `No bucket ${bucketname} found`.
 
 If the call succeeds the `value` key will hold the string "ok".
 
-If the file can not be found `value` will be: `No file ${filename} found in bucket ${bucketname}`. 
+If the file can not be found `value` will be: `No file ${filename} found in bucket ${bucketname}`.
 
 <hr>
 
@@ -1343,7 +1354,7 @@ If your application needs to copy over files from one storage service to another
 import { Storage } from "@sab-js/storage-abstraction"
 
 const s1 = new Storage({type: "s3"});
-const s2 = new Storage({type: "gcs"});
+const s2 = new Storage({type: "gs"});
 
 s2.addFile({
   bucketName: "bucketOnGoogleCloud"
@@ -1382,7 +1393,7 @@ You should add the name of the your type to the enum `Provider` in `./src/types/
 // add your type to the enum
 export enum Provider {
   LOCAL = "local",
-  GCS = "gcs",      // Google Cloud Storage
+  GS = "gs",        // Google Cloud Storage
   S3 = "s3",        // Amazon S3
   B2 = "b2",        // BackBlaze B2
   AZURE = "azure",  // Microsoft Azure Blob
@@ -1535,21 +1546,22 @@ npm run jasmine b2-s3
 
 Note that you can specify the provider using the values in the `Provider` enum, see [here](README.md#instantiate-a-storage)
 
->[!NOTE]
->For some reason you can't run jasmine with ts-node and the current settings in tsconfig.json. So please don't forget to run `npm run tsc` after you've changed files in the `src` folder or in the `jasmine.ts` file itself. You can also run `npm run watch` to enable compiling on save.
+> [!NOTE]
+> For some reason you can't run jasmine with ts-node and the current settings in tsconfig.json. So please don't forget to run `npm run tsc` after you've changed files in the `src` folder or in the `jasmine.ts` file itself. You can also run `npm run watch` to enable compiling on save.
 
-You can find some additional non-Jasmine tests in the file `tests/test_runs.ts`. Every test is a functions that makes a series of API calls to test certain functionality in isolation. A the bottom of this file you'll find the `run` function where you can comment out the  you don't want to run.
+You can find some additional non-Jasmine tests in the file `tests/test_runs.ts`. Every test is a functions that makes a series of API calls to test certain functionality in isolation. A the bottom of this file you'll find the `run` function where you can comment out the you don't want to run.
 
 You can find the API calls in the file `tests/api_calls.ts`. Every API call is declared in a function with the same name as the API method it is calling, some additional functionality like logging and checking the result is added to the function.
 
 You can select the provider you want to test by passing it as a commandline parameter:
+
 ```bash
 npm test local
 npm test s3
 npm test b2-s3
 ```
 
-Note that the test `testPublicBucket` tries to create a public bucket. However creating a public bucket on Cloudflare R2 and on Backblaze B2 when using the S3 adapter is not possible; even if you add `{public: true}` the created bucket  `sab-test-public` will be private.
+Note that the test `testPublicBucket` tries to create a public bucket. However creating a public bucket on Cloudflare R2 and on Backblaze B2 when using the S3 adapter is not possible; even if you add `{public: true}` the created bucket `sab-test-public` will be private.
 
 You can make the created bucket public using the web console of Cloudflare and Backblaze. You can also create a public bucket `sab-test-public` before you run the test.
 

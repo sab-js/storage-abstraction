@@ -1,0 +1,74 @@
+import { resolveProvider } from "../../src/adapters";
+import { StorageAdapterConfig, Provider } from "../../src/types/general";
+
+// Configs for the local emulators in tests/emulators/docker-compose.yml; used by
+// getConfig() when SAB_EMULATORS=true. Hosts and ports can be overridden with env vars.
+
+// Providers that can be tested against an emulator
+export const emulatedProviders = [
+  Provider.LOCAL,
+  Provider.S3,
+  Provider.MINIO_S3,
+  Provider.MINIO,
+  Provider.AZURE,
+  Provider.GS,
+];
+
+const s3Host = process.env.EMULATOR_S3_HOST || "localhost";
+const s3Port = process.env.EMULATOR_S3_PORT || "9090";
+const azuriteEndpoint = process.env.EMULATOR_AZURITE_ENDPOINT || "http://127.0.0.1:10000";
+const gcsEndpoint = process.env.EMULATOR_GCS_ENDPOINT || "http://localhost:4443";
+
+// the S3 emulator accepts any credentials
+const accessKeyId = "test";
+const secretAccessKey = "test";
+const region = "us-east-1";
+
+// well-known Azurite development account, see https://github.com/Azure/Azurite#default-storage-account
+const azuriteAccountName = "devstoreaccount1";
+const azuriteAccountKey =
+  "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
+
+export function getEmulatorConfig(provider: string): StorageAdapterConfig | string {
+  provider = resolveProvider(provider);
+  switch (provider) {
+    case Provider.LOCAL:
+      return { provider, directory: process.env.LOCAL_DIRECTORY || "tests/test_directory" };
+    case Provider.S3:
+      return {
+        provider,
+        endpoint: `http://${s3Host}:${s3Port}`,
+        region,
+        accessKeyId,
+        secretAccessKey,
+        forcePathStyle: true,
+      };
+    case Provider.MINIO_S3:
+      return {
+        provider,
+        endpoint: `http://${s3Host}:${s3Port}`,
+        region,
+        accessKeyId,
+        secretAccessKey,
+      };
+    case Provider.MINIO:
+      return {
+        provider,
+        endPoint: s3Host,
+        port: parseInt(s3Port, 10),
+        useSSL: false,
+        region,
+        accessKey: accessKeyId,
+        secretKey: secretAccessKey,
+      };
+    case Provider.AZURE:
+      return {
+        provider,
+        connectionString: `DefaultEndpointsProtocol=http;AccountName=${azuriteAccountName};AccountKey=${azuriteAccountKey};BlobEndpoint=${azuriteEndpoint}/${azuriteAccountName};`,
+      };
+    case Provider.GS:
+      return { provider, apiEndpoint: gcsEndpoint, projectId: "test-project" };
+    default:
+      throw new Error(`getEmulatorConfig: no emulator available for provider "${provider}"`);
+  }
+}

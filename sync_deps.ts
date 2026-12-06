@@ -2,31 +2,36 @@ import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
 
-// The root package.json is the single source of truth for dependency versions; this
-// script copies the version ranges over to the package.json files in the publish folder.
+// The root package.json is the single source of truth for dependency versions and the
+// supported Node versions (`engines`); this script copies them over to the package.json
+// files in the publish folder.
 // The publish folders have no package-lock.json files because lock files are never
 // published to npm.
 //
-// If the dependencies of a package differ from the latest version published on npm and
+// If the dependencies or engines of a package differ from the latest version published on npm and
 // the version number hasn't been increased yet, the patch version is bumped so that the
 // package can be published. Running this script again doesn't bump the version again.
 //
 // usage: tsx sync_deps.ts
 
 type Dependencies = { [key: string]: string };
+type Engines = { [key: string]: string };
 
 type PackageJson = {
   name: string;
   version: string;
   dependencies?: Dependencies;
+  engines?: Engines;
 };
 
-// returns the latest published version and its dependencies, or null if the package
-// can't be found on npm (not published yet, or no network)
-function getPublished(name: string): null | { version: string; dependencies: Dependencies } {
+type Published = { version: string; dependencies: Dependencies; engines: Engines };
+
+// returns the latest published version, its dependencies and engines, or null if the
+// package can't be found on npm (not published yet, or no network)
+function getPublished(name: string): null | Published {
   try {
     let data = JSON.parse(
-      execSync(`npm view ${name} version dependencies --json`, {
+      execSync(`npm view ${name} version dependencies engines --json`, {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       })
@@ -35,11 +40,15 @@ function getPublished(name: string): null | { version: string; dependencies: Dep
     if (Array.isArray(data)) {
       data = data[data.length - 1];
     }
-    // npm view returns only the version string if the package has no dependencies
+    // npm view returns only the version string if the package has no dependencies or engines
     if (typeof data === "string") {
-      return { version: data, dependencies: {} };
+      return { version: data, dependencies: {}, engines: {} };
     }
-    return { version: data.version, dependencies: data.dependencies || {} };
+    return {
+      version: data.version,
+      dependencies: data.dependencies || {},
+      engines: data.engines || {},
+    };
   } catch (e) {
     return null;
   }
@@ -57,13 +66,14 @@ function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-function sameDependencies(a: Dependencies, b: Dependencies): boolean {
+function sameEntries(a: Dependencies | Engines, b: Dependencies | Engines): boolean {
   const keys = Object.keys(a);
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
 }
 
 const root: PackageJson = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const rootDeps = root.dependencies || {};
+const rootEngines = root.engines || {};
 
 const dirs = fs
   .readdirSync("publish", { withFileTypes: true })
@@ -90,12 +100,22 @@ dirs.forEach((dir) => {
     }
   });
 
+  if (!sameEntries(pkg.engines || {}, rootEngines)) {
+    changes.push(`engines ${JSON.stringify(pkg.engines || {})} -> ${JSON.stringify(rootEngines)}`);
+    if (Object.keys(rootEngines).length === 0) {
+      delete pkg.engines;
+    } else {
+      pkg.engines = { ...rootEngines };
+    }
+  }
+
   const published = getPublished(pkg.name);
   if (published === null) {
     console.warn(`  [warning] ${pkg.name}: could not get the published version from npm`);
     warnings++;
   } else if (
-    !sameDependencies(deps, published.dependencies) &&
+    (!sameEntries(deps, published.dependencies) ||
+      !sameEntries(pkg.engines || {}, published.engines)) &&
     compareVersions(pkg.version, published.version) <= 0
   ) {
     const [major, minor, patch] = published.version.split(".").map((n) => parseInt(n, 10));

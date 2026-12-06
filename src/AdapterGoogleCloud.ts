@@ -16,7 +16,7 @@ import { AdapterConfigGoogleCloud } from "./types/adapter_google_cloud";
 import { getErrorMessage, parseUrl } from "./util";
 
 export class AdapterGoogleCloud extends AbstractAdapter {
-  protected _provider = Provider.GCS;
+  protected _provider = Provider.GS;
   declare protected _config: AdapterConfigGoogleCloud;
   declare protected _client: GoogleCloudStorage;
   protected _configError: string | null = null;

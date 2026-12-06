@@ -8,6 +8,9 @@
   ],
   "type": "commonjs",
   "types": "dist/index.d.ts",
+  "engines": {
+    "node": ">=22"
+  },
   "homepage": "https://github.com/sab-js/storage-abstraction/",
   "repository": "https://github.com/sab-js/storage-abstraction/",
   "dependencies": {
@@ -36,13 +39,10 @@
     "typescript": "^6.0.3"
   },
   "scripts": {
-    "test-all": "npm run test-local && npm run jasmine gcs && npm run jasmine s3 && npm run jasmine b2 && npm run jasmine azure && npm run jasmine minio && npm run jasmine minio-s3 && npm run jasmine cubbit && npm run jasmine cloudflare && npm run jasmine b2-s3",
-    "jasmine": "node ./node_modules/.bin/jasmine --random=false --fail-fast ./build/tests/test.jasmine.js",
-    "jasmine-ts": "node --import tsx ./node_modules/.bin/jasmine --random=false --fail-fast ./tests/test.jasmine.ts",
-    "test-local": "LOCAL_DIRECTORY='tests/test_directory' npm run jasmine local",
-    "test-minio": "MINIO_ENDPOINT='play.min.io' MINIO_USE_SSL='true' MINIO_PORT='9000' MINIO_REGION='us-east-1' MINIO_ACCESS_KEY='Q3AM3UQ867SPQQA43P2F' MINIO_SECRET_KEY='zuf+tfteSlswRu7BJ86wekitnifILbZam1KYY3TG' npm run jasmine minio",
-    "test-old": "tsx ./tests/test_runs.ts",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
+    "test-emulators": "SAB_EMULATORS=true node --import tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "emulators-up": "docker compose -f tests/emulators/docker-compose.yml up -d",
+    "emulators-down": "docker compose -f tests/emulators/docker-compose.yml down",
     "test-urls": "tsx ./tests/test_urls.ts",
     "ts": "tsx",
     "tsc": "node_modules/.bin/tsc",

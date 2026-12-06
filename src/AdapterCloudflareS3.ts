@@ -9,7 +9,7 @@ import { AdapterAmazonS3 } from "./AdapterAmazonS3";
 export class AdapterCloudflareS3 extends AdapterAmazonS3 {
   declare protected _config: AdapterConfigS3;
   declare protected _client: S3Client;
-  protected _provider: Provider = Provider.CLOUDFLARE;
+  protected _provider: Provider = Provider.R2;
   protected _configError: null | string = null;
 
   constructor(config: string | AdapterConfigS3) {

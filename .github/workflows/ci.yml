@@ -9,12 +9,12 @@ on:
       - "*"
 
 jobs:
-  test:
+  test-emulators:
     runs-on: ubuntu-latest
-    name: Test adapter on node ${{matrix.node-version}}
+    name: Test adapters against emulators on node ${{matrix.node-version}}
     strategy:
       matrix:
-        node-version: ["24.x"]
+        node-version: ["22.x", "24.x", "26.x"]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
@@ -28,6 +28,16 @@ jobs:
           restore-keys: |
             node-modules-cache-${{matrix.node-version}}-${{runner.os}}-${{hashFiles('package-lock.json')}}-
             node-modules-cache-${{matrix.node-version}}-${{runner.os}}-
+      - name: Start emulators (S3Mock, Azurite, fake-gcs-server)
+        run: npm run emulators-up
       - run: npm ci
-      - run: npm run test-local
-      # - run: npm run test-minio
+      - name: Wait for emulators
+        run: |
+          for url in http://localhost:9090 http://127.0.0.1:10000 http://localhost:4443/storage/v1/b; do
+            # any HTTP response means the server is up
+            timeout 60 sh -c "until curl -s -o /dev/null $url; do sleep 1; done" || { echo "$url did not come up"; exit 1; }
+          done
+      - run: npm run test-emulators
+      - name: Emulator logs
+        if: failure()
+        run: docker compose -f tests/emulators/docker-compose.yml logs

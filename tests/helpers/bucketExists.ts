@@ -33,7 +33,6 @@ export function getBucketProbe(storage: Storage): Probe {
             }
           ),
       };
-    case Provider.GCS:
     case Provider.GS:
       return { exists: async (n) => (await client.bucket(n).exists())[0] };
     case Provider.AZURE:

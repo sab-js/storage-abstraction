@@ -1,0 +1,28 @@
+# Local emulators for running the test suite without cloud credentials.
+#
+#   docker compose -f tests/emulators/docker-compose.yml up -d
+#   npm run test-emulators
+#   docker compose -f tests/emulators/docker-compose.yml down
+#
+# Connection settings for these containers live in tests/helpers/emulatorConfig.ts
+
+services:
+  # S3 API, used by the s3, minio-s3 and minio adapters
+  s3:
+    image: adobe/s3mock:5.2.3
+    ports:
+      - "9090:9090"
+
+  # Azure Blob Storage
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --skipApiVersionCheck --loose
+    ports:
+      - "10000:10000"
+
+  # Google Cloud Storage
+  gcs:
+    image: fsouza/fake-gcs-server:1.56.1
+    command: -scheme http -port 4443 -public-host localhost:4443 -backend memory
+    ports:
+      - "4443:4443"

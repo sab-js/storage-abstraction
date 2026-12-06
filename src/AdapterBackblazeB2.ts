@@ -141,12 +141,16 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       // const options: ListFileVersionsOpts = {
       const options = {
         bucketId: bucket.id,
+        // startFileName: "",
+        // startFileId: "",
         maxFileCount: numFiles,
+        // delimiter: "",
+        // prefix: "",
       };
       if (versioning) {
-        ({ data } = await this._client.listFileVersions(options));
+        ({ data } = await this._client.listFileVersions(options as any));
       } else {
-        ({ data } = await this._client.listFileNames(options));
+        ({ data } = await this._client.listFileNames(options as any));
       }
       return {
         value: data.files.map(({ fileId, fileName, contentType, contentLength }) => {

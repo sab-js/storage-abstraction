@@ -9,7 +9,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 export class AdapterBackblazeS3 extends AdapterAmazonS3 {
   declare protected _config: AdapterConfigS3;
   declare protected _client: S3Client;
-  protected _provider: Provider = Provider.BACKBLAZE_S3;
+  protected _provider: Provider = Provider.B2_S3;
   protected _configError: null | string = null;
 
   constructor(config: string | AdapterConfigS3) {

@@ -10,24 +10,37 @@ import {
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./add_file_params";
 
 // add your custom type here
+// Every provider has exactly one value; that value is what `getProvider()` returns.
+// The alias members (GCS, BACKBLAZE, BACKBLAZE_S3, CLOUDFLARE) share the value of their
+// canonical member so that comparisons like `getProvider() === Provider.CLOUDFLARE` keep working.
 export enum Provider {
   NONE = "none", // initial value for the abstract adapter, don't use this one
   LOCAL = "local", // local testing adapter
-  GCS = "gcs", // Google Cloud Storage
   GS = "gs", // Google Cloud Storage
-  S3 = "s3", // Amazon S3
+  GCS = "gs", // alias of GS
+  S3 = "s3", // Generic S3
   AWS = "aws", // Amazon S3
   AZURE = "azure", // Azure Storage Blob
   B2 = "b2", // BackBlaze B2 using native API with AdapterBackblazeB2
-  BACKBLAZE = "b2", // BackBlaze B2 using native API with AdapterBackblazeB2
-  B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
-  BACKBLAZE_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
+  BACKBLAZE = "b2", // alias of B2
+  B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterBackblazeS3
+  BACKBLAZE_S3 = "b2-s3", // alias of B2_S3
   MINIO = "minio", // Minio using native API with AdapterMinio
-  MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterAmazonS3
-  CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterAmazonS3
-  R2 = "r2", // Cloudflare R2 uses S3 API with AdapterAmazonS3
-  CLOUDFLARE = "r2", // Cloudflare R2 uses S3 API with AdapterAmazonS3
+  MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterMinioS3
+  CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterCubbitS3
+  R2 = "r2", // Cloudflare R2 uses S3 API with AdapterCloudflareS3
+  CLOUDFLARE = "r2", // alias of R2
 }
+
+// Alternative names that are accepted for `provider` in a config object or url,
+// mapped to their canonical Provider value.
+export const providerAliases: { [alias: string]: Provider } = {
+  gcs: Provider.GS,
+  backblaze: Provider.B2,
+  "backblaze-s3": Provider.B2_S3,
+  cloudflare: Provider.R2,
+};
+
 export interface AdapterConfig {
   bucketName?: string;
   [id: string]: any; // eslint-disable-line

@@ -1,9 +1,15 @@
 import path from "path";
 import dotenv from "dotenv";
 import { StorageAdapterConfig, Provider } from "../../src/types/general";
+import { getEmulatorConfig } from "./emulatorConfig";
+import { resolveProvider } from "../../src/adapters";
 
 export function getConfig(provider: string = Provider.LOCAL): string | StorageAdapterConfig {
+  if (process.env.SAB_EMULATORS === "true") {
+    return getEmulatorConfig(provider);
+  }
   dotenv.config();
+  provider = resolveProvider(provider);
 
   let config: StorageAdapterConfig | string = "";
   if (provider === Provider.LOCAL) {
@@ -12,7 +18,7 @@ export function getConfig(provider: string = Provider.LOCAL): string | StorageAd
       bucketName: process.env.BUCKET_NAME,
       directory: process.env.LOCAL_DIRECTORY,
     };
-  } else if (provider === Provider.GCS || provider === Provider.GS) {
+  } else if (provider === Provider.GS) {
     config = {
       provider,
       bucketName: process.env.BUCKET_NAME,
@@ -29,7 +35,7 @@ export function getConfig(provider: string = Provider.LOCAL): string | StorageAd
         foo: "bar",
       },
     };
-  } else if (provider === Provider.CLOUDFLARE) {
+  } else if (provider === Provider.R2) {
     config = {
       provider,
       region: process.env.R2_REGION,

@@ -33,7 +33,6 @@ export function getFileProbe(storage: Storage): FileProbe {
             }
           ),
       };
-    case Provider.GCS:
     case Provider.GS:
       return { exists: async (b, f) => (await client.bucket(b).file(f).exists())[0] };
     case Provider.AZURE:
@@ -63,10 +62,10 @@ export function getFileProbe(storage: Storage): FileProbe {
           const { data } = await b2.listFileNames({
             bucketId: bucket.bucketId,
             startFileName: f,
-            maxFileCount: 1,
-            delimiter: "",
-            prefix: "",
-          });
+            // maxFileCount: 1,
+            // delimiter: "",
+            // prefix: "",
+          } as any);
           return data.files.some((x: { fileName: string }) => x.fileName === f);
         },
       };

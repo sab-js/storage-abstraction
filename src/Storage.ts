@@ -22,6 +22,7 @@ import {
   adapterFunctions,
   getAvailableAdapters,
   getLegacyPackageName,
+  resolveProvider,
 } from "./adapters";
 
 const availableAdapters: string = getAvailableAdapters();
@@ -48,12 +49,13 @@ export class Storage implements IAdapter {
       if (config.indexOf("://") !== -1) {
         provider = config.substring(0, config.indexOf("://"));
       } else {
-        // you can also pass a string that only contains the type, e.g. "gcs"
+        // you can also pass a string that only contains the type, e.g. "gs"
         provider = config;
       }
     } else {
       provider = config.provider;
     }
+    provider = resolveProvider(provider);
     // console.log("provider", provider);
     // console.log("adapterClasses", adapterClasses);
     // console.log("class", adapterClasses[provider], "function", adapterFunctions[type]);
@@ -90,8 +92,8 @@ export class Storage implements IAdapter {
       // const AdapterClass = await import(`./${name}`);
       // this.adapter = new AdapterClass[name](args);
     } else if (adapterFunctions[provider]) {
-      const adapterName = adapterClasses[provider][0];
-      const adapterPath = adapterClasses[provider][1];
+      const adapterName = adapterFunctions[provider][0];
+      const adapterPath = adapterFunctions[provider][1];
       // const module = require(path.join(__dirname, name));
       let module: any; // eslint-disable-line
       try {

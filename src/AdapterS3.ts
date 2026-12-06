@@ -2,13 +2,49 @@ import { Readable } from "stream";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { Conditions } from "@aws-sdk/s3-presigned-post/dist-types/types";
-import { S3Client, _Object, ListObjectsCommand, ObjectVersion, ListObjectVersionsCommand, GetObjectCommand, DeleteObjectCommand, HeadBucketCommand, CreateBucketCommandInput, CreateBucketCommand, DeleteObjectsCommand, DeleteBucketCommand, ListBucketsCommand, PutObjectCommand, HeadObjectCommand, GetObjectAttributesCommand, GetObjectAttributesRequest, waitUntilBucketExists, PutBucketPolicyCommand, PutPublicAccessBlockCommand, GetBucketPolicyStatusCommand, GetPublicAccessBlockCommand, GetBucketAclCommand, PutBucketAclCommand, ObjectCannedACL, GetBucketPolicyCommand, } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  _Object,
+  ListObjectsCommand,
+  ObjectVersion,
+  ListObjectVersionsCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadBucketCommand,
+  CreateBucketCommandInput,
+  CreateBucketCommand,
+  DeleteObjectsCommand,
+  DeleteBucketCommand,
+  ListBucketsCommand,
+  PutObjectCommand,
+  HeadObjectCommand,
+  GetObjectAttributesCommand,
+  GetObjectAttributesRequest,
+  waitUntilBucketExists,
+  PutBucketPolicyCommand,
+  PutPublicAccessBlockCommand,
+  GetBucketPolicyStatusCommand,
+  GetPublicAccessBlockCommand,
+  GetBucketAclCommand,
+  PutBucketAclCommand,
+  ObjectCannedACL,
+  GetBucketPolicyCommand,
+} from "@aws-sdk/client-s3";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
 import { AdapterConfigAmazonS3 } from "./types/adapter_amazon_s3";
 import { getErrorMessage, parseUrl } from "./util";
+import { resolveProvider } from "./adapters";
 
 export class AdapterS3 extends AbstractAdapter {
   declare protected _provider: Provider;
@@ -49,7 +85,7 @@ export class AdapterS3 extends AbstractAdapter {
       }
     }
 
-    this._provider = this.config.provider as Provider;
+    this._provider = resolveProvider(this.config.provider) as Provider;
 
     if (
       this._provider !== Provider.S3 &&
@@ -154,7 +190,10 @@ export class AdapterS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _createBucket(bucketName: string, options: Options = {}): Promise<ResultObject> {
+  protected override async _createBucket(
+    bucketName: string,
+    options: Options = {}
+  ): Promise<ResultObject> {
     let okMsg = "ok";
     try {
       const input: CreateBucketCommandInput = {
@@ -240,10 +279,7 @@ export class AdapterS3 extends AbstractAdapter {
               ACL: "public-read", // or "public-read-write"
             })
           );
-        } else if (
-          this._provider === Provider.CLOUDFLARE ||
-          this._provider === Provider.BACKBLAZE_S3
-        ) {
+        } else if (this._provider === Provider.R2 || this._provider === Provider.B2_S3) {
           okMsg = `Bucket '${bucketName}' created successfully but you can only make this bucket public using the ${this._provider} web console`;
         }
       } catch (e: unknown) {
@@ -270,7 +306,7 @@ export class AdapterS3 extends AbstractAdapter {
   }
 
   protected override async _clearBucket(bucketName: string): Promise<ResultObject> {
-    if (this._provider === Provider.BACKBLAZE_S3) {
+    if (this._provider === Provider.B2_S3) {
       let versions: Array<{ Key: undefined | string; VersionId: undefined | string }> = [];
       const { value, error } = await this.getFileVersions(bucketName);
       if (error !== null) {
@@ -360,14 +396,14 @@ export class AdapterS3 extends AbstractAdapter {
   }
 
   protected override async _bucketIsPublic(bucketName: string): Promise<ResultObjectBoolean> {
-    if (this._provider === Provider.CLOUDFLARE || this._provider === Provider.CUBBIT) {
+    if (this._provider === Provider.R2 || this._provider === Provider.CUBBIT) {
       return {
         value: null,
         error: `${this._provider} does not support checking if a bucket is public, please use the ${this._provider} web console`,
       };
     }
 
-    if (this._provider === Provider.BACKBLAZE_S3) {
+    if (this._provider === Provider.B2_S3) {
       try {
         const aclResult = await this._client.send(new GetBucketAclCommand({ Bucket: bucketName }));
         // If one of the grants is for AllUsers with 'READ', it's public
@@ -470,7 +506,9 @@ export class AdapterS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
+  protected override async _addFile(
+    params: FileBufferParams | FileStreamParams
+  ): Promise<ResultObject> {
     try {
       let fileData: undefined | Readable | Buffer = undefined;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
@@ -526,7 +564,10 @@ export class AdapterS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
+  protected override async _removeFile(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObject> {
     try {
       await this._client.send(
         new DeleteObjectCommand({
@@ -585,7 +626,7 @@ export class AdapterS3 extends AbstractAdapter {
     fileName: string,
     options: Options
   ): Promise<ResultObject> {
-    if (this._provider === Provider.CLOUDFLARE) {
+    if (this._provider === Provider.R2) {
       return { value: null, error: "Please use the Cloudflare web console to get the public URL." };
     }
 
@@ -602,7 +643,7 @@ export class AdapterS3 extends AbstractAdapter {
     let url = "";
     if (this._provider === Provider.S3 || this._provider === Provider.AWS) {
       url = `https://${bucketName}.s3.${this.config.region}.amazonaws.com/${fileName}`;
-    } else if (this._provider === Provider.BACKBLAZE_S3) {
+    } else if (this._provider === Provider.B2_S3) {
       url = `https://${bucketName}.s3.${this.config.region}.backblazeb2.com/${fileName}`;
     } else if (this._provider === Provider.MINIO_S3) {
       // let tmp = this._config.endpoint
@@ -646,7 +687,10 @@ export class AdapterS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
+  protected override async _listFiles(
+    bucketName: string,
+    numFiles: number
+  ): Promise<ResultObjectFiles> {
     try {
       const { value, error } = await this.getFiles(bucketName, numFiles);
       if (error !== null) {
@@ -667,7 +711,10 @@ export class AdapterS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectNumber> {
     try {
       const input = {
         Bucket: bucketName,
@@ -684,7 +731,10 @@ export class AdapterS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectBoolean> {
     try {
       const input = {
         Bucket: bucketName,
