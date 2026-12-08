@@ -38,8 +38,8 @@ export function getConfig(provider: string = Provider.LOCAL): string | StorageAd
   } else if (provider === Provider.R2) {
     config = {
       provider,
-      region: process.env.R2_REGION,
       bucketName: process.env.BUCKET_NAME,
+      region: process.env.R2_REGION,
       endpoint: process.env.R2_ENDPOINT,
       accessKeyId: process.env.R2_ACCESS_KEY_ID,
       secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
@@ -57,8 +57,7 @@ export function getConfig(provider: string = Provider.LOCAL): string | StorageAd
   } else if (provider === Provider.CUBBIT) {
     config = {
       provider,
-      // region: "us-west-1",
-      region: "us-east-1",
+      region: process.env.CUBBIT_REGION,
       bucketName: process.env.BUCKET_NAME,
       endpoint: process.env.CUBBIT_ENDPOINT,
       accessKeyId: process.env.CUBBIT_ACCESS_KEY_ID,
@@ -68,19 +67,10 @@ export function getConfig(provider: string = Provider.LOCAL): string | StorageAd
     config = {
       provider,
       bucketName: process.env.BUCKET_NAME,
-
-      // endpoint: process.env.MINIO_ENDPOINT_DOCKER,
-      // accessKeyId: process.env.MINIO_ACCESS_KEY_DOCKER,
-      // secretAccessKey: process.env.MINIO_SECRET_KEY_DOCKER,
-
-      region: "us-east-1",
-      // region: "af-south-1",
       endpoint: process.env.MINIO_ENDPOINT_S3,
+      region: process.env.MINIO_REGION,
       accessKeyId: process.env.MINIO_ACCESS_KEY,
       secretAccessKey: process.env.MINIO_SECRET_KEY,
-
-      // region: process.env.MINIO_SECRET_KEY_DOCKER,
-      // forcePathStyle: true,
     };
   } else if (provider === Provider.B2) {
     config = {
@@ -148,12 +138,10 @@ export function getConfig(provider: string = Provider.LOCAL): string | StorageAd
       accessKey: process.env.MINIO_ACCESS_KEY,
       secretKey: process.env.MINIO_SECRET_KEY,
     };
-    config = `minio://${process.env.MINIO_ACCESS_KEY}:${process.env.MINIO_SECRET_KEY}@${process.env.BUCKET_NAME}?endPoint=${process.env.MINIO_ENDPOINT}&port=${process.env.MINIO_PORT}&useSSL=${process.env.MINIO_USE_SSL}&region=${process.env.MINIO_REGION}`;
+    // config = `minio://${process.env.MINIO_ACCESS_KEY}:${process.env.MINIO_SECRET_KEY}@${process.env.BUCKET_NAME}?endPoint=${process.env.MINIO_ENDPOINT}&port=${process.env.MINIO_PORT}&useSSL=${process.env.MINIO_USE_SSL}&region=${process.env.MINIO_REGION}`;
     // config = `minio://minioadmin:minioadmin@${process.env.BUCKET_NAME}?endPoint=localhost&port=9000&useSSL=false&region=${process.env.MINIO_REGION}`;
   } else {
-    // const p = path.join(process.cwd(), "tests", "test_directory");
-    const p = path.join("tests", "test_directory");
-    config = process.env.CONFIG_URL || `local://${p}`;
+    throw new Error(`getConfig: no emulator available for provider "${provider}"`);
   }
 
   return config;

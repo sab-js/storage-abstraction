@@ -1,0 +1,140 @@
+name: test real services
+
+# Runs the test suite against the real cloud storage services, using credentials stored
+# as secrets in the GitHub environment "real-services". Runs weekly and can be started
+# manually from the Actions tab, for all providers or for a single one.
+#
+# When tests fail they can leave buckets behind; start this workflow manually with task
+# "cleanup" to delete all "sab-test-<provider>" buckets of the selected provider(s).
+#
+# Not triggered by pull requests: secrets aren't available to PRs from forks, and every
+# run creates (and deletes) real buckets.
+
+on:
+  schedule:
+    - cron: "0 4 * * 1" # Mondays at 04:00 UTC
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Run the tests, or delete the buckets left behind by failed tests"
+        type: choice
+        default: test
+        options:
+          - test
+          - cleanup
+      provider:
+        description: "Provider to test"
+        type: choice
+        default: all
+        options:
+          - all
+          - aws
+          - s3
+          - gs
+          - azure
+          - b2
+          - b2-s3
+          - r2
+          - cubbit
+          - minio
+          - minio-s3
+
+# Never run two of these workflows at the same time: a cleanup removes every bucket whose
+# name starts with "sab-test-<provider>", including buckets that are in use by a test run.
+concurrency:
+  group: test-real-services
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    name: ${{ inputs.task == 'cleanup' && 'Clean up' || 'Test' }} ${{ matrix.provider }} on the real service
+    environment: real-services
+    timeout-minutes: 20
+    strategy:
+      # one failing provider shouldn't cancel the others
+      fail-fast: false
+      matrix:
+        provider: ${{ (inputs.provider == '' || inputs.provider == 'all') && fromJSON('["aws", "s3", "gs", "azure", "b2", "b2-s3", "r2", "cubbit", "minio", "minio-s3"]') || fromJSON(format('["{0}"]', inputs.provider)) }}
+    env:
+      TEST_PROVIDERS: ${{ matrix.provider }}
+
+      # Amazon S3, used by the "aws" and "s3" adapters
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+
+      # Azure Blob Storage
+      AZURE_STORAGE_ACCOUNT_NAME: ${{ secrets.AZURE_STORAGE_ACCOUNT_NAME }}
+      AZURE_STORAGE_ACCOUNT_KEY: ${{ secrets.AZURE_STORAGE_ACCOUNT_KEY }}
+
+      # Backblaze B2, native API
+      B2_APPLICATION_KEY_ID: ${{ secrets.B2_APPLICATION_KEY_ID }}
+      B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+
+      # Backblaze B2, S3 API
+      B2_S3_REGION: ${{ secrets.B2_S3_REGION }}
+      B2_S3_ENDPOINT: ${{ secrets.B2_S3_ENDPOINT }}
+      B2_S3_ACCESS_KEY_ID: ${{ secrets.B2_S3_ACCESS_KEY_ID }}
+      B2_S3_SECRET_ACCESS_KEY: ${{ secrets.B2_S3_SECRET_ACCESS_KEY }}
+
+      # Cloudflare R2
+      R2_REGION: ${{ secrets.R2_REGION }}
+      R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # Cubbit
+      CUBBIT_ENDPOINT: ${{ secrets.CUBBIT_ENDPOINT }}
+      CUBBIT_ACCESS_KEY_ID: ${{ secrets.CUBBIT_ACCESS_KEY_ID }}
+      CUBBIT_SECRET_ACCESS_KEY: ${{ secrets.CUBBIT_SECRET_ACCESS_KEY }}
+
+      # MinIO, the "minio" adapter uses MINIO_ENDPOINT, the "minio-s3" adapter MINIO_ENDPOINT_S3
+      MINIO_ENDPOINT: ${{ secrets.MINIO_ENDPOINT }}
+      MINIO_ENDPOINT_S3: ${{ secrets.MINIO_ENDPOINT_S3 }}
+      MINIO_PORT: ${{ secrets.MINIO_PORT }}
+      MINIO_USE_SSL: ${{ secrets.MINIO_USE_SSL }}
+      MINIO_REGION: ${{ secrets.MINIO_REGION }}
+      MINIO_ACCESS_KEY: ${{ secrets.MINIO_ACCESS_KEY }}
+      MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24.x"
+      - uses: actions/cache@v6.1.0
+        with:
+          path: |
+            node_modules
+          key: node-modules-cache-24.x-${{runner.os}}-${{hashFiles('package-lock.json')}}-${{github.ref}}
+          restore-keys: |
+            node-modules-cache-24.x-${{runner.os}}-${{hashFiles('package-lock.json')}}-
+            node-modules-cache-24.x-${{runner.os}}-
+      - run: npm ci
+
+      # The Google Cloud adapter reads its credentials from a key file; the secret
+      # GOOGLE_CLOUD_KEY_FILE contains the content of that JSON file.
+      - name: Write Google Cloud key file
+        if: matrix.provider == 'gs'
+        env:
+          GOOGLE_CLOUD_KEY_FILE: ${{ secrets.GOOGLE_CLOUD_KEY_FILE }}
+        run: |
+          printf '%s' "$GOOGLE_CLOUD_KEY_FILE" > "$RUNNER_TEMP/gcs-key.json"
+          echo "GOOGLE_CLOUD_KEY_FILENAME=$RUNNER_TEMP/gcs-key.json" >> "$GITHUB_ENV"
+
+      # run the test files one at a time: uniqueBucketName() is based on the current time,
+      # so test files that run in parallel could create buckets with the same name
+      - name: Run tests
+        if: inputs.task != 'cleanup'
+        run: node --import tsx --test --test-concurrency=1 "tests/**/*.test.ts"
+
+      - name: Delete buckets left behind by failed tests
+        if: inputs.task == 'cleanup'
+        run: npm run test-cleanup
+
+      - name: Remove Google Cloud key file
+        if: always() && matrix.provider == 'gs'
+        run: rm -f "$RUNNER_TEMP/gcs-key.json"

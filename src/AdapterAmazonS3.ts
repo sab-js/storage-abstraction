@@ -2,11 +2,44 @@ import { Readable } from "stream";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { Conditions } from "@aws-sdk/s3-presigned-post/dist-types/types";
-import { S3Client, _Object, paginateListObjectsV2, ObjectVersion, ListObjectVersionsCommand, GetObjectCommand, DeleteObjectCommand, HeadBucketCommand, CreateBucketCommandInput, CreateBucketCommand, DeleteObjectsCommand, DeleteBucketCommand, ListBucketsCommand, PutObjectCommand, HeadObjectCommand, GetObjectAttributesCommand, GetObjectAttributesRequest, waitUntilBucketExists, PutBucketPolicyCommand, PutPublicAccessBlockCommand, GetBucketPolicyStatusCommand, GetPublicAccessBlockCommand, GetBucketAclCommand, ObjectCannedACL } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  _Object,
+  paginateListObjectsV2,
+  ObjectVersion,
+  ListObjectVersionsCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadBucketCommand,
+  CreateBucketCommandInput,
+  CreateBucketCommand,
+  DeleteObjectsCommand,
+  DeleteBucketCommand,
+  ListBucketsCommand,
+  PutObjectCommand,
+  HeadObjectCommand,
+  GetObjectAttributesCommand,
+  GetObjectAttributesRequest,
+  waitUntilBucketExists,
+  PutBucketPolicyCommand,
+  PutPublicAccessBlockCommand,
+  GetBucketPolicyStatusCommand,
+  GetPublicAccessBlockCommand,
+  GetBucketAclCommand,
+  ObjectCannedACL,
+} from "@aws-sdk/client-s3";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
 import { AdapterConfigAmazonS3 } from "./types/adapter_amazon_s3";
 import { getErrorMessage, parseUrl } from "./util";
 
@@ -18,7 +51,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
 
   constructor(config: string | AdapterConfigAmazonS3) {
     super(config);
-    this.parseConfig(config)
+    this.parseConfig(config);
     this.createClient();
   }
 
@@ -67,12 +100,11 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     for (let i = 0; i < keys.length; i++) {
       const key = keys[i];
       if (typeof this.config[key] !== "string") {
-        missing.push(key)
+        missing.push(key);
       }
     }
     if (missing.length > 0) {
-      this._configError =
-        `[configError] Missing mandatory values: ${missing.join(', ')}`
+      this._configError = `[configError] Missing mandatory values: ${missing.join(", ")}`;
       return;
     }
   }
@@ -147,7 +179,10 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected async makeBucketPublic(bucketName: string, _options: Options = {}): Promise<ResultObject> {
+  protected async makeBucketPublic(
+    bucketName: string,
+    _options: Options = {}
+  ): Promise<ResultObject> {
     try {
       await this._client.send(
         new PutPublicAccessBlockCommand({
@@ -203,7 +238,10 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _createBucket(bucketName: string, options: Options = {}): Promise<ResultObject> {
+  protected override async _createBucket(
+    bucketName: string,
+    options: Options = {}
+  ): Promise<ResultObject> {
     try {
       const input: CreateBucketCommandInput = {
         Bucket: bucketName,
@@ -371,7 +409,9 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
+  protected override async _addFile(
+    params: FileBufferParams | FileStreamParams
+  ): Promise<ResultObject> {
     try {
       let fileData: undefined | Readable | Buffer = undefined;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
@@ -427,7 +467,10 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
+  protected override async _removeFile(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObject> {
     try {
       await this._client.send(
         new DeleteObjectCommand({
@@ -514,7 +557,10 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
+  protected override async _listFiles(
+    bucketName: string,
+    numFiles: number
+  ): Promise<ResultObjectFiles> {
     try {
       const { value, error } = await this.getFiles(bucketName, numFiles);
       if (error !== null) {
@@ -535,7 +581,10 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectNumber> {
     try {
       const input = {
         Bucket: bucketName,
@@ -552,7 +601,10 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectBoolean> {
     try {
       const input = {
         Bucket: bucketName,

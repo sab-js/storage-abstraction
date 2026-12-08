@@ -28,12 +28,12 @@ jobs:
           restore-keys: |
             node-modules-cache-${{matrix.node-version}}-${{runner.os}}-${{hashFiles('package-lock.json')}}-
             node-modules-cache-${{matrix.node-version}}-${{runner.os}}-
-      - name: Start emulators (S3Mock, Azurite, fake-gcs-server)
+      - name: Start emulators (S3Mock, Silo, Azurite, fake-gcs-server)
         run: npm run emulators-up
       - run: npm ci
       - name: Wait for emulators
         run: |
-          for url in http://localhost:9090 http://127.0.0.1:10000 http://localhost:4443/storage/v1/b; do
+          for url in http://localhost:9090 http://localhost:9000/minio/health/ready http://127.0.0.1:10000 http://localhost:4443/storage/v1/b; do
             # any HTTP response means the server is up
             timeout 60 sh -c "until curl -s -o /dev/null $url; do sleep 1; done" || { echo "$url did not come up"; exit 1; }
           done

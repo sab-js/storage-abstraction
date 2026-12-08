@@ -1,3 +1,11 @@
+// Not part of the test suite: deletes the buckets that tests leave behind when they fail,
+// i.e. all buckets whose name starts with "sab-test-<provider>". Select the providers to
+// clean up with TEST_PROVIDERS, e.g.:
+//
+//   TEST_PROVIDERS=r2 npm run test-cleanup
+//
+// Don't run this while tests are running against the same account: it deletes their buckets.
+
 import { suite, test } from "node:test";
 import assert from "node:assert/strict";
 import { Storage } from "../../src/Storage";

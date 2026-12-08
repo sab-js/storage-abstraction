@@ -22,10 +22,15 @@ const s3Host = process.env.EMULATOR_S3_HOST || "127.0.0.1";
 const s3Port = process.env.EMULATOR_S3_PORT || "9090";
 const azuriteEndpoint = process.env.EMULATOR_AZURITE_ENDPOINT || "http://127.0.0.1:10000";
 const gcsEndpoint = process.env.EMULATOR_GCS_ENDPOINT || "http://127.0.0.1:4443";
+const siloHost = process.env.EMULATOR_SILO_HOST || "127.0.0.1";
+const siloPort = process.env.EMULATOR_SILO_PORT || "9000";
 
 // the S3 emulator accepts any credentials
 const accessKeyId = "test";
 const secretAccessKey = "test";
+// root credentials of the Silo container, see MINIO_ROOT_USER/MINIO_ROOT_PASSWORD in docker-compose.yml
+const siloAccessKey = "minioadmin";
+const siloSecretKey = "minioadmin";
 const region = "us-east-1";
 
 // well-known Azurite development account, see https://github.com/Azure/Azurite#default-storage-account
@@ -57,20 +62,20 @@ export function getEmulatorConfig(provider: string): StorageAdapterConfig | stri
     case Provider.MINIO_S3:
       return {
         provider,
-        endpoint: `http://${s3Host}:${s3Port}`,
+        endpoint: `http://${siloHost}:${siloPort}`,
         region,
-        accessKeyId,
-        secretAccessKey,
+        accessKeyId: siloAccessKey,
+        secretAccessKey: siloSecretKey,
       };
     case Provider.MINIO:
       return {
         provider,
-        endPoint: s3Host,
-        port: parseInt(s3Port, 10),
+        endPoint: siloHost,
+        port: parseInt(siloPort, 10),
         useSSL: false,
         region,
-        accessKey: accessKeyId,
-        secretKey: secretAccessKey,
+        accessKey: siloAccessKey,
+        secretKey: siloSecretKey,
       };
     case Provider.AZURE:
       return {
