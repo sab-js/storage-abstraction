@@ -206,7 +206,7 @@ const c = "azure://account_name:account_key@bucket_name?maxTries=10";
 
 // internally the config url is converted to a config object:
 const c1 = {
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "account_name",
   accountKey: "account_key",
   bucketName: "bucket_name",
@@ -237,7 +237,7 @@ const p = {
 
 // AdapterConfigAmazonS3
 const c = {
-  type: "aws",
+  provider: "aws",
   accessKeyId: "key",
   secretAccessKey: "secret",
   bucketName: "the-buck",
@@ -985,10 +985,10 @@ const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
     { "acl": "private" }, // if using ACLs
     ["starts-with", "$x-amz-meta-user", ""], // force certain metadata fields
   ],
-  fields: [
+  fields: {
     "x-amz-server-side-encryption": "AES256",
     acl: "bucket-owner-full-control",
-  ]
+  },
 });
 
 // Process the result in Node 18+ using Node native fetch and FormData:
@@ -1164,7 +1164,7 @@ For the local adapter you can use the key `withoutDirectory` in the options obje
 
 ```typescript
 const s = new Storage({
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "./your_working_dir/sub_dir",
   bucketName: "bucketName",
 });
@@ -1330,7 +1330,7 @@ The Storage class has two extra method besides all methods of the `IAdapter` int
 getAdapter(): IAdapter;
 
 // also implemented as getter
-const s = new Storage({type: Provider.S3})
+const s = new Storage({provider: Provider.S3})
 const a = s.adapter;
 ```
 
@@ -1353,8 +1353,8 @@ If your application needs to copy over files from one storage service to another
 ```typescript
 import { Storage } from "@sab-js/storage-abstraction"
 
-const s1 = new Storage({type: "s3"});
-const s2 = new Storage({type: "gs"});
+const s1 = new Storage({provider: "s3"});
+const s2 = new Storage({provider: "gs"});
 
 s2.addFile({
   bucketName: "bucketOnGoogleCloud"

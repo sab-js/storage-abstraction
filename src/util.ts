@@ -15,22 +15,60 @@ export const getErrorMessage = (error: unknown): string => {
 /**
  * @param {string} url
  * strips off the querystring of an url and returns it as an object
+ *
+ * Keys and values are URL decoded, so a value that contains "&" (like an Azure SAS token) can be
+ * passed with encodeURIComponent(). A value may contain "=" (like an Azure connection string).
  */
 export const parseQueryString = (url: string): { [id: string]: string } => {
-  let options = {};
+  const options: { [id: string]: string } = {};
   const questionMark = url.indexOf("?");
-  if (questionMark !== -1) {
-    options = url
-      .substring(questionMark + 1)
-      .split("&")
-      .map((pair) => pair.split("="))
-      .reduce((acc: { [id: string]: string }, val: Array<string>) => {
-        // acc[val[0]] = `${val[1]}`.valueOf();
-        acc[val[0]] = val[1];
-        return acc;
-      }, {});
+  if (questionMark === -1) {
+    return options;
+  }
+  for (const pair of url.substring(questionMark + 1).split("&")) {
+    if (pair === "") {
+      continue;
+    }
+    // split on the first "=" only
+    const is = pair.indexOf("=");
+    const key = is === -1 ? pair : pair.substring(0, is);
+    const value = is === -1 ? "" : pair.substring(is + 1);
+    options[decode(key)] = decode(value);
   }
   return options;
+};
+
+/**
+ * @param params values from the query string of a config url, which are always strings
+ * @param numberKeys keys whose value must be converted to a number
+ * Converts "true" and "false" to booleans, and the values of `numberKeys` to numbers; other
+ * values stay strings, because something that looks like a number (an id) may need to be a string.
+ */
+export const convertQueryValues = (
+  params: { [id: string]: string },
+  numberKeys: Array<string> = []
+): { [id: string]: string | boolean | number } => {
+  const result: { [id: string]: string | boolean | number } = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value === "true" || value === "false") {
+      result[key] = value === "true";
+    } else if (numberKeys.includes(key) && value.trim() !== "" && !isNaN(Number(value))) {
+      result[key] = Number(value);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+};
+
+// decodes a URL encoded string; returns the string as is if it isn't valid URL encoding (e.g. a
+// lone "%"), so that existing config strings with unencoded values keep working
+const decode = (s: string): string => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
 };
 
 /**
@@ -110,7 +148,6 @@ export const parseUrl = (url: string, checkType = false): ParseUrlResult => {
   }
 
   let config = url.substring(p + 3);
-  const at = config.indexOf("@");
   const questionMark = config.indexOf("?");
 
   // parse options
@@ -118,6 +155,10 @@ export const parseUrl = (url: string, checkType = false): ParseUrlResult => {
     searchParams = parseQueryString(url);
     config = config.substring(0, questionMark);
   }
+
+  // look for the "@" after the query string has been removed: a value in the query string
+  // may contain an "@"; use the last "@" because a secret may contain one, a bucket name can't
+  const at = config.lastIndexOf("@");
 
   // get host (bucket name)
   if (at !== -1) {
@@ -128,10 +169,6 @@ export const parseUrl = (url: string, checkType = false): ParseUrlResult => {
       port = host.substring(colon + 1);
       host = host.substring(0, colon);
     }
-    // console.log(colon, port);
-    if (questionMark !== -1) {
-      host = host.substring(0, questionMark);
-    }
     if (isBlankString(host)) {
       host = null;
     }
@@ -141,17 +178,23 @@ export const parseUrl = (url: string, checkType = false): ParseUrlResult => {
   // get credentials
   const colon = config.indexOf(":");
   if (colon !== -1) {
-    if (port === null) {
+    if (at === -1) {
+      // no "@": "username:password:port"
       [username, password, port] = config.split(":");
       if (typeof port === "undefined") {
         port = null;
       }
     } else {
-      [username, password] = config.split(":");
+      // split on the first ":" only, the password may contain a ":"
+      username = config.substring(0, colon);
+      password = config.substring(colon + 1);
     }
   } else if (config !== "") {
     username = config;
   }
+  // characters that would break the parsing (like a "?" in a password) can be URL encoded
+  username = username === null ? null : decode(username);
+  password = password === null ? null : decode(password);
 
   // remove path from port in case it hasn't been removed
   if (port !== null) {

@@ -17,7 +17,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "yourAccount",
   accountKey: "yourKey",
 };
@@ -50,7 +50,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -74,21 +74,21 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "your-account-name",
   accountKey: "your-account-key",
 });
 
 const s = new Storage({
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "your-account-name",
   accountKey: "your-account-key",
-  bucketName: "the-buck"
+  bucketName: "the-buck",
   maxTries: 3
 });
 
 const s = new Storage({
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "your-account-name",
   sasToken: "your-sas-token",
   blobDomain: "your-blob-domain", // Defaults to blob.core.windows.net
@@ -96,7 +96,7 @@ const s = new Storage({
 });
 
 const s = new Storage({
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   connectionString: "DefaultEndpointsProtocol=http;AccountName=test;AccountKey=test;BlobEndpoint=http://127.0.0.1:10000/test"
 });
 ```
@@ -143,7 +143,7 @@ You can your code with Azurite. I would recommend using the commandline version.
 ```typescript
 // connect to Azurite using the builtin account
 const config = {
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   bucketName: "test",
   accountName: "devstoreaccount1",
   accountKey: "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",

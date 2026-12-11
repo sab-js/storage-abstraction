@@ -23,24 +23,21 @@ export class AdapterMinio extends AbstractAdapter {
         this._configError = `[configError] ${error}`;
       } else {
         const {
-          protocol: type,
+          protocol: provider,
           username: accessKey,
           password: secretKey,
           host: bucketName,
           searchParams,
         } = value;
 
-        let endPoint: undefined | string;
-        if (searchParams !== null) {
-          ({ endPoint } = searchParams);
-          delete searchParams.endPoint;
-        }
+        // keep the other query parameters (port, useSSL, region); they are converted below
+        const { endPoint, ...options } = searchParams ?? {};
         if (accessKey === null || secretKey === null || typeof endPoint === "undefined") {
           this._configError = 'Please provide a value for "accessKey", "secretKey and "endPoint"';
           return;
         }
 
-        this._config = { type, accessKey, secretKey, endPoint };
+        this._config = { provider, ...options, accessKey, secretKey, endPoint };
 
         if (bucketName !== null) {
           this._config.bucketName = bucketName;

@@ -16,10 +16,10 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 Backblaze B2 also has a native API. You can use [this adapter](https://www.npmjs.com/package/@sab-js/adapter-backblaze-b2) if you want to use the native API.
 
 ```typescript
-import { Storage, StorageType } from "@sab-js/storage-abstraction";
+import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: StorageType.BACKBLAZE_S3,
+  provider: Provider.B2_S3,
 };
 
 const storage = new Storage(configuration);
@@ -50,7 +50,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -80,17 +80,17 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: StorageType.BACKBLAZE_B2,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.B2_S3,
+  accessKeyId: 'your-key-id',
+  secretAccessKey: 'your-secret',
   endpoint: "https://s3.eu-central-003.backblazeb2.com",
   region: "eu-central-003",
 });
 
 const s = new Storage({
-  type: StorageType.BACKBLAZE_B2,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.B2_S3,
+  accessKeyId: 'your-key-id',
+  secretAccessKey: 'your-secret',
   endpoint: "https://s3.eu-central-003.backblazeb2.com",
   region: "eu-central-003",
   bucketName: "the-buck",

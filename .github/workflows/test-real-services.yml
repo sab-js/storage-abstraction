@@ -70,6 +70,9 @@ jobs:
       # Azure Blob Storage
       AZURE_STORAGE_ACCOUNT_NAME: ${{ secrets.AZURE_STORAGE_ACCOUNT_NAME }}
       AZURE_STORAGE_ACCOUNT_KEY: ${{ secrets.AZURE_STORAGE_ACCOUNT_KEY }}
+      # optional, the scenario azure:connection-string is skipped if this secret doesn't exist;
+      # azure:sas-token creates its own token from the account key
+      AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
 
       # Backblaze B2, native API
       B2_APPLICATION_KEY_ID: ${{ secrets.B2_APPLICATION_KEY_ID }}
@@ -124,6 +127,8 @@ jobs:
         run: |
           printf '%s' "$GOOGLE_CLOUD_KEY_FILE" > "$RUNNER_TEMP/gcs-key.json"
           echo "GOOGLE_CLOUD_KEY_FILENAME=$RUNNER_TEMP/gcs-key.json" >> "$GITHUB_ENV"
+          # for the scenario gs:adc (Application Default Credentials)
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gcs-key.json" >> "$GITHUB_ENV"
 
       # run the test files one at a time: uniqueBucketName() is based on the current time,
       # so test files that run in parallel could create buckets with the same name

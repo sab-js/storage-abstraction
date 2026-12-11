@@ -43,8 +43,11 @@ import {
   ResultObjectStream,
 } from "./types/result";
 import { AdapterConfigAmazonS3 } from "./types/adapter_amazon_s3";
-import { getErrorMessage, parseUrl } from "./util";
+import { convertQueryValues, getErrorMessage, parseUrl } from "./util";
 import { resolveProvider } from "./adapters";
+
+// options of the S3Client that are numbers; in a config url they are strings
+const S3_NUMBER_OPTIONS = ["maxAttempts"];
 
 export class AdapterS3 extends AbstractAdapter {
   declare protected _provider: Provider;
@@ -69,7 +72,7 @@ export class AdapterS3 extends AbstractAdapter {
           searchParams,
         } = value;
         if (searchParams !== null) {
-          this._config = { provider, ...searchParams };
+          this._config = { provider, ...convertQueryValues(searchParams, S3_NUMBER_OPTIONS) };
         } else {
           this._config = { provider };
         }

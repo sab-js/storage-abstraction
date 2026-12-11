@@ -17,7 +17,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: Provider.GCS,
+  provider: Provider.GCS,
   keyFilename: "path/to/keyFile.json",
 };
 
@@ -49,7 +49,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -67,12 +67,12 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: Provider.GCS,
+  provider: Provider.GCS,
   keyFilename: "path/to/keyFile.json",
 });
 
 const s = new Storage({
-  type: Provider.GCS,
+  provider: Provider.GCS,
   keyFilename: "path/to/keyFile.json",
   bucketName: "the-buck",
 });
@@ -93,7 +93,7 @@ For more information about configuration urls please read [this](https://github.
 Google cloud service can read default credentials from an environment variable.
 
 ```typescript
-const s = new Storage({ type: Provider.GCS });
+const s = new Storage({ provider: Provider.GCS });
 // using a config url:
 const s = new Storage("gcs://");
 // and even:

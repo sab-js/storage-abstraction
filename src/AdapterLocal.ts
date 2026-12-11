@@ -5,7 +5,16 @@ import { rimraf } from "rimraf";
 import { Readable } from "stream";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, ResultObjectStringArray, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+  ResultObjectStringArray,
+} from "./types/result";
 import { AdapterConfigLocal } from "./types/adapter_local";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { getErrorMessage, parseMode, parseUrl } from "./util";
@@ -24,15 +33,15 @@ export class AdapterLocal extends AbstractAdapter {
       if (value === null) {
         this._configError = `[configError] ${error}`;
       } else {
-        const { protocol: type, username: directory, host: bucketName, searchParams } = value;
+        const { protocol: provider, username: directory, host: bucketName, searchParams } = value;
         if (directory === null) {
           this._configError = `[configError] please specify a directory`;
           return;
         }
         if (searchParams !== null) {
-          this._config = { type, directory, ...searchParams };
+          this._config = { provider, directory, ...searchParams };
         } else {
-          this._config = { type, directory };
+          this._config = { provider, directory };
         }
         if (bucketName !== null) {
           this._config.bucketName = bucketName;
@@ -41,12 +50,15 @@ export class AdapterLocal extends AbstractAdapter {
       // console.log(this._config);
     }
 
-    if (typeof this.config.mode !== "undefined") {
-      this._config.mode = 0o777;
-      const { value, error } = parseMode(this.config.mode);
+    // read the mode before it's replaced by the fallback value 0o777; a valid mode overwrites
+    // the fallback again
+    const mode = this._config.mode;
+    this._config.mode = 0o777;
+    if (typeof mode !== "undefined") {
+      const { value, error } = parseMode(mode);
       if (error !== null) {
         this._configError = `[configError] ${error}`;
-      } else if (value !== null) {
+      } else if (value !== null && !isNaN(value)) {
         this._config.mode = value;
       }
     }
@@ -125,7 +137,9 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
+  protected override async _addFile(
+    params: FileBufferParams | FileStreamParams
+  ): Promise<ResultObject> {
     const dest = path.join(this._config.directory, params.bucketName as string, params.targetPath);
 
     const { error } = await this.createDirectory(path.dirname(dest));
@@ -137,7 +151,7 @@ export class AdapterLocal extends AbstractAdapter {
       let readStream: Readable;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
         readStream = new Readable();
-        readStream._read = (): void => { }; // _read is required but you can noop it
+        readStream._read = (): void => {}; // _read is required but you can noop it
         readStream.push((params as FileBufferParams).buffer);
         readStream.push(null);
       } else if (typeof (params as FileStreamParams).stream !== "undefined") {
@@ -251,7 +265,10 @@ export class AdapterLocal extends AbstractAdapter {
     return this._getPublicURL(bucketName, fileName, options);
   }
 
-  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
+  protected override async _removeFile(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObject> {
     try {
       const p = path.join(this._config.directory, bucketName, fileName);
       await fs.promises.unlink(p);
@@ -261,7 +278,10 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectNumber> {
     try {
       const p = path.join(this._config.directory, bucketName, fileName);
       const { size } = await fs.promises.stat(p);
@@ -289,7 +309,10 @@ export class AdapterLocal extends AbstractAdapter {
     return { value: true, error: null };
   }
 
-  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectBoolean> {
     try {
       await fs.promises.access(path.join(this._config.directory, bucketName, fileName));
       return { value: true, error: null };

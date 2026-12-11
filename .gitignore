@@ -1,5 +1,6 @@
 .cc-history
 .env*
+!.env.default
 .idea
 .vscode
 gcs.json

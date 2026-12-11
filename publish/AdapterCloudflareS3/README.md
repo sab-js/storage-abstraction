@@ -17,10 +17,10 @@ Cloudflare also has a native API. You can use [this adapter](https://www.npmjs.c
 
 
 ```typescript
-import { Storage, StorageType } from "@sab-js/storage-abstraction";
+import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: StorageType.BACKBLAZE_S3,
+  provider: Provider.R2,
 };
 
 const storage = new Storage(configuration);
@@ -32,13 +32,13 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `type` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
 
 ## Configuration
 
 The configuration object that you pass to the Storage constructor is forwarded to the constructor of the adapter.
 
-The Storage constructor is only interested in the `type` key of the configuration object, all other keys are necessary for configuring the adapter.
+The Storage constructor is only interested in the `provider` key of the configuration object, all other keys are necessary for configuring the adapter.
 
 The Storage constructor expects the configuration to be of type `StorageAdapterConfig`.
 
@@ -51,7 +51,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -80,8 +80,8 @@ Example with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: StorageType.S3,
-  region: 'auto'
+  provider: Provider.R2,
+  region: 'auto',
   endpoint: R2_ENDPOINT,
   accessKeyId: R2_ACCESS_KEY,
   secretAccessKey: R2_SECRET_KEY,

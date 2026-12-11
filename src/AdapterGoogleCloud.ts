@@ -30,11 +30,11 @@ export class AdapterGoogleCloud extends AbstractAdapter {
       if (value === null) {
         this._configError = `[configError] ${error}`;
       } else {
-        const { protocol: type, username: accessKeyId, host: bucketName, searchParams } = value;
+        const { protocol: provider, username: accessKeyId, host: bucketName, searchParams } = value;
         if (searchParams !== null) {
-          this._config = { type, ...searchParams };
+          this._config = { provider, ...searchParams };
         } else {
-          this._config = { type };
+          this._config = { provider };
         }
         if (accessKeyId !== null) {
           this._config.accessKeyId = accessKeyId;

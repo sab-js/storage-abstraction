@@ -17,7 +17,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: Provider.AWS,
+  provider: Provider.AWS,
 };
 
 const storage = new Storage(configuration);
@@ -48,7 +48,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -73,15 +73,15 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: Provider.AWS,
-  accessKeyId: 'your-key-id'
+  provider: Provider.AWS,
+  accessKeyId: 'your-key-id',
   secretAccessKey: 'your-secret'
 });
 
 const s = new Storage({
-  type: Provider.AWS,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.AWS,
+  accessKeyId: 'your-key-id',
+  secretAccessKey: 'your-secret',
   region: "eu-west-1",
   bucketName: "the-buck",
 });
@@ -106,7 +106,7 @@ For more information about configuration urls please read [this](https://github.
 If you use this adapter to interact with the original Amazon S3 service it is possible to skip the passing in of the `accessKeyId`, `secretAccessKey` and `region`; the AWS SDK will automatically read it from a chain of providers, e.g. from environment variables or the ECS task role, so this will work:
 
 ```typescript
-const s = new Storage({ type: Provider.AWS });
+const s = new Storage({ provider: Provider.AWS });
 // with a config url:
 const s = new Storage("aws://");
 // and even:

@@ -17,7 +17,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: Provider.MINIO,
+  provider: Provider.MINIO,
   port: 9000,
   useSSL: true,
   region: "us-east-1",
@@ -54,7 +54,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -77,14 +77,14 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: Provider.MINIO,
+  provider: Provider.MINIO,
   endPoint: "play.min.io",
   accessKey: "your-access-key",
   secretKey: "your-secret-key",
 });
 
 const s = new Storage({
-  type: Provider.MINIO,
+  provider: Provider.MINIO,
   endPoint: "play.min.io",
   accessKey: "your-access-key",
   secretKey: "your-secret-key",
@@ -93,7 +93,7 @@ const s = new Storage({
 });
 
 const s = new Storage({
-  type: Provider.MINIO,
+  provider: Provider.MINIO,
   endPoint: "play.min.io",
   accessKey: "your-access-key",
   secretKey: "your-secret-key",
@@ -106,10 +106,11 @@ Same examples with configuration url:
 ```typescript
 const s = new Storage(
   "minio://your-access-key:your-secret-key?endPoint=play.min.io"
-
+);
 
 const s = new Storage(
   "minio://your-access-key:your-secret-key@the-buck:9000?endPoint=play.min.io"
+);
 
 const s = new Storage(
   "minio://your-access-key:your-secret-key:9000?endPoint=play.min.io"
@@ -144,11 +145,11 @@ const p = {
 
 // both are converted to:
 const c: AdapterConfigMinio = {
-  type: "minio",
-  accessKey: "your-access-key";
-  secretKey: "your-secret-keu";
+  provider: "minio",
+  accessKey: "your-access-key",
+  secretKey: "your-secret-keu",
   bucketName: "the-buck",
-  port: 9000;
+  port: 9000,
 }
 ```
 

@@ -17,7 +17,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: Provider.B2,
+  provider: Provider.B2,
   applicationKey: "key",
   applicationKeyId: "keyId",
 };
@@ -50,7 +50,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -69,13 +69,13 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: Provider.B2,
+  provider: Provider.B2,
   applicationKeyId: "your-key-id",
   applicationKey: "your-key",
 });
 
 const s = new Storage({
-  type: Provider.B2,
+  provider: Provider.B2,
   applicationKeyId: "your-key-id",
   applicationKey: "your-key",
   bucketName: "the-buck",

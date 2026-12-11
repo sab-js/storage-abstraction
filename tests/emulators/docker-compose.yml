@@ -4,7 +4,7 @@
 #   npm run test-emulators
 #   docker compose -f tests/emulators/docker-compose.yml down
 #
-# Connection settings for these containers live in tests/helpers/emulatorConfig.ts
+# Connection settings for these containers live in tests/helpers/scenarios.ts
 
 services:
   # S3 API, used by the s3, aws, b2-s3, r2 and cubbit adapters

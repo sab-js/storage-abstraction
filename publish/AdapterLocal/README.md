@@ -19,7 +19,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 const configuration = {
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/directory",
   mode: 750,
 };
@@ -52,7 +52,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -71,13 +71,13 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/directory",
   mode: 750,
 });
 
 const s = new Storage({
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/directory",
   mode: 750,
   bucketName: "the-buck",
@@ -104,7 +104,7 @@ Examples:
 
 ```typescript
 const config = {
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/folder",
   mode: 488, // decimal literal
 };
@@ -117,7 +117,7 @@ const s = new Storage(url);
 // and the same with octal values:
 
 const config = {
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/folder",
   mode: 0o750, // octal literal
 };

@@ -40,7 +40,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
         this._configError = `[configError] ${error}`;
       } else {
         const {
-          protocol: type,
+          protocol: provider,
           username: applicationKeyId,
           password: applicationKey,
           host: bucketName,
@@ -53,9 +53,9 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
         }
 
         if (searchParams !== null) {
-          this._config = { type, applicationKeyId, applicationKey, ...searchParams };
+          this._config = { provider, applicationKeyId, applicationKey, ...searchParams };
         } else {
-          this._config = { type, applicationKeyId, applicationKey };
+          this._config = { provider, applicationKeyId, applicationKey };
         }
         if (bucketName !== null) {
           this._config.bucketName = bucketName;

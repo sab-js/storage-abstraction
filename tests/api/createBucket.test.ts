@@ -1,28 +1,28 @@
 import { suite, test, after } from "node:test";
 import assert from "node:assert/strict";
-import { Storage } from "../../src/Storage";
-import { uniqueBucketName } from "../helpers/uniqueBucketName";
-import { getConfig } from "../helpers/config";
 import { getBucketProbe } from "../helpers/bucketExists";
-import { getProviders } from "../helpers/providerList";
+import {
+  getSuiteScenarios,
+  scenarioOptions,
+  uniqueBucketName,
+  useScenario,
+} from "../helpers/getScenarios";
 
-const providers = getProviders();
-
-for (const provider of providers) {
-  suite(`[${provider}] create a new bucket`, () => {
-    const storage = new Storage(getConfig(provider));
-    const bucket = uniqueBucketName(provider);
+for (const scenario of getSuiteScenarios()) {
+  suite(`[${scenario.id}] create a new bucket`, scenarioOptions(scenario), () => {
+    const sab = useScenario(scenario);
+    const bucket = uniqueBucketName(scenario);
 
     after(async (t) => {
-      const r = await storage.deleteBucket(bucket);
+      const r = await sab.storage.deleteBucket(bucket);
       assert.equal(r.error, null);
-      assert.equal(await getBucketProbe(storage).exists(bucket), false);
+      assert.equal(await getBucketProbe(sab.storage).exists(bucket), false);
     });
 
     test("create bucket", async (t) => {
-      const r = await storage.createBucket(bucket);
+      const r = await sab.storage.createBucket(bucket);
       assert.equal(r.error, null);
-      assert.equal(await getBucketProbe(storage).exists(bucket), true);
+      assert.equal(await getBucketProbe(sab.storage).exists(bucket), true);
     });
   });
 }
