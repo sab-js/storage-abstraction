@@ -141,6 +141,8 @@ export function uniqueBucketName(scenario: ConfigScenario): string {
 }
 
 // sets the ambient env vars that the scenario lists, removes all others
+// Runs once per scenario (in its before() hook), so every scenario starts from the same state,
+// whichever scenario ran before it in the same test file.
 function applyAmbientEnv(scenario?: ConfigScenario) {
   for (const key of AMBIENT_ENV) {
     if (scenario?.ambientEnv?.includes(key) && typeof env[key] !== "undefined") {

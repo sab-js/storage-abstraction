@@ -366,17 +366,19 @@ const services: Array<ConfigScenario> = [
     provider: Provider.GS,
     target: "real",
     default: true,
-    requires: ["GOOGLE_CLOUD_KEY_FILENAME"],
-    config: () => ({ provider: Provider.GS, keyFilename: env.GOOGLE_CLOUD_KEY_FILENAME }),
+    requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
+    config: () => ({ provider: Provider.GS, keyFilename: env.GOOGLE_APPLICATION_CREDENTIALS }),
   },
   {
     // the content of the key file passed as an object
     id: "gs:credentials",
     provider: Provider.GS,
     target: "real",
-    requires: ["GOOGLE_CLOUD_KEY_FILENAME"],
+    requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
     config: () => {
-      const key = JSON.parse(fs.readFileSync(env.GOOGLE_CLOUD_KEY_FILENAME as string, "utf-8"));
+      const key = JSON.parse(
+        fs.readFileSync(env.GOOGLE_APPLICATION_CREDENTIALS as string, "utf-8")
+      );
       return {
         provider: Provider.GS,
         projectId: key.project_id,
@@ -389,6 +391,8 @@ const services: Array<ConfigScenario> = [
     id: "gs:adc",
     provider: Provider.GS,
     target: "real",
+    // in both lists on purpose: `requires` skips the scenario if the variable isn't set,
+    // `ambientEnv` puts it back in process.env (where the SDK looks for it) during this scenario
     requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
     ambientEnv: ["GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT", "GCLOUD_PROJECT"],
     config: () => ({ provider: Provider.GS }),

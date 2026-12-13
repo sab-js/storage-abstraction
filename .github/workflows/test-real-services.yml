@@ -126,8 +126,7 @@ jobs:
           GOOGLE_CLOUD_KEY_FILE: ${{ secrets.GOOGLE_CLOUD_KEY_FILE }}
         run: |
           printf '%s' "$GOOGLE_CLOUD_KEY_FILE" > "$RUNNER_TEMP/gcs-key.json"
-          echo "GOOGLE_CLOUD_KEY_FILENAME=$RUNNER_TEMP/gcs-key.json" >> "$GITHUB_ENV"
-          # for the scenario gs:adc (Application Default Credentials)
+          # used by all Google scenarios; only gs:adc lets the SDK read it from the environment
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gcs-key.json" >> "$GITHUB_ENV"
 
       # run the test files one at a time: uniqueBucketName() is based on the current time,

@@ -44,7 +44,6 @@
     "test-cleanup": "node --import tsx --test tests/cleanup/deleteAllBuckets.ts",
     "emulators-up": "docker compose -f tests/emulators/docker-compose.yml up -d",
     "emulators-down": "docker compose -f tests/emulators/docker-compose.yml down",
-    "test-urls": "tsx ./tests/test_urls.ts",
     "ts": "tsx",
     "tsc": "node_modules/.bin/tsc",
     "typecheck": "tsc --noEmit",
