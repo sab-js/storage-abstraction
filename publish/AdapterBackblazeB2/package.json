@@ -1,6 +1,6 @@
 {
   "name": "@sab-js/adapter-backblaze-b2",
-  "version": "3.0.5",
+  "version": "3.0.6",
   "description": "Provides an abstraction layer for interacting with Backblaze B2 cloud service.",
   "main": "dist/index/AdapterBackblazeB2.js",
   "types": "dist/index/AdapterBackblazeB2.d.ts",
@@ -26,5 +26,8 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
