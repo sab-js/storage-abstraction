@@ -214,9 +214,10 @@ const fixtures: Array<Fixture> = [
     expected: { accountName: "account", sasToken, bucketName: "the-bucket" },
   },
   {
-    config: "gs://?keyFilename=/path/key.json&projectId=my-project",
+    // keyFilename in a config url is tested in googleAuth.test.ts, it needs an existing key file
+    config: "gs://?apiEndpoint=http://127.0.0.1:4443&projectId=my-project",
     provider: Provider.GS,
-    expected: { keyFilename: "/path/key.json", projectId: "my-project" },
+    expected: { apiEndpoint: "http://127.0.0.1:4443", projectId: "my-project" },
   },
   {
     config: "gcs://@the-bucket?projectId=my-project",

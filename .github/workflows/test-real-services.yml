@@ -2,7 +2,8 @@ name: test real services
 
 # Runs the test suite against the real cloud storage services, using credentials stored
 # as secrets in the GitHub environment "real-services". Runs weekly and can be started
-# manually from the Actions tab, for all providers or for a single one.
+# manually from the Actions tab, for all providers, for a single one, or for a list of
+# providers and/or scenarios (see tests/helpers/scenarios.ts for the scenario ids).
 #
 # When tests fail they can leave buckets behind; start this workflow manually with task
 # "cleanup" to delete all "sab-test-<provider>" buckets of the selected provider(s).
@@ -38,6 +39,10 @@ on:
           - cubbit
           - minio
           - minio-s3
+      scenarios:
+        description: 'Optional, overrides "Provider to test": a comma separated list of providers and/or scenario ids, e.g. "azure:sas-token,gs"; runs as a single job'
+        type: string
+        default: ""
 
 # Never run two of these workflows at the same time: a cleanup removes every bucket whose
 # name starts with "sab-test-<provider>", including buckets that are in use by a test run.
@@ -57,8 +62,10 @@ jobs:
     strategy:
       # one failing provider shouldn't cancel the others
       fail-fast: false
+      # one job per provider, or a single job for the list in the "scenarios" input; inputs are
+      # empty on the scheduled run
       matrix:
-        provider: ${{ (inputs.provider == '' || inputs.provider == 'all') && fromJSON('["aws", "s3", "gs", "azure", "b2", "b2-s3", "r2", "cubbit", "minio", "minio-s3"]') || fromJSON(format('["{0}"]', inputs.provider)) }}
+        provider: ${{ inputs.scenarios != '' && fromJSON(format('["{0}"]', inputs.scenarios)) || ((inputs.provider == '' || inputs.provider == 'all') && fromJSON('["aws", "s3", "gs", "azure", "b2", "b2-s3", "r2", "cubbit", "minio", "minio-s3"]') || fromJSON(format('["{0}"]', inputs.provider))) }}
     env:
       TEST_PROVIDERS: ${{ matrix.provider }}
 
@@ -121,7 +128,9 @@ jobs:
       # The Google Cloud adapter reads its credentials from a key file; the secret
       # GOOGLE_CLOUD_KEY_FILE contains the content of that JSON file.
       - name: Write Google Cloud key file
-        if: matrix.provider == 'gs'
+        # the matrix entry is "gs", or a list from the "scenarios" input that contains gs or gcs;
+        # no other provider or scenario id contains "gs"
+        if: contains(matrix.provider, 'gs') || contains(matrix.provider, 'gcs')
         env:
           GOOGLE_CLOUD_KEY_FILE: ${{ secrets.GOOGLE_CLOUD_KEY_FILE }}
         run: |
@@ -140,5 +149,5 @@ jobs:
         run: npm run test-cleanup
 
       - name: Remove Google Cloud key file
-        if: always() && matrix.provider == 'gs'
+        if: always() && (contains(matrix.provider, 'gs') || contains(matrix.provider, 'gcs'))
         run: rm -f "$RUNNER_TEMP/gcs-key.json"

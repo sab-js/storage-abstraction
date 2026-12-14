@@ -16,9 +16,10 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
+// the credentials are read from the key file that the environment variable
+// GOOGLE_APPLICATION_CREDENTIALS points to, see Application Default Credentials below
 const configuration = {
   provider: Provider.GCS,
-  keyFilename: "path/to/keyFile.json",
 };
 
 const storage = new Storage(configuration);
@@ -56,24 +57,30 @@ export interface StorageAdapterConfig extends AdapterConfig {
 The type of the configuration object for this adapter:
 
 ```typescript
-export interface AdapterConfigGoogle extends AdapterConfig {
+export interface AdapterConfigGoogleCloud extends AdapterConfig {
+  // path to a service account key file; keyFile is an alias
   keyFilename?: string;
+  keyFile?: string;
+  // the content of a service account key file
+  credentials?: { [id: string]: any };
+  // your own auth client, e.g. a JWT or an ExternalAccountClient from google-auth-library
+  authClient?: AuthClient;
+  projectId?: string;
+  scopes?: string | Array<string>;
 }
 ```
 
 ## Examples
 
-Examples with configuration object:
+Examples with configuration object, using [Application Default Credentials](#application-default-credentials):
 
 ```typescript
 const s = new Storage({
   provider: Provider.GCS,
-  keyFilename: "path/to/keyFile.json",
 });
 
 const s = new Storage({
   provider: Provider.GCS,
-  keyFilename: "path/to/keyFile.json",
   bucketName: "the-buck",
 });
 ```
@@ -81,16 +88,74 @@ const s = new Storage({
 Same examples with configuration url:
 
 ```typescript
-const s = new Storage("gcs://path/to/keyFile.json");
+const s = new Storage("gcs://");
 
-const s = new Storage("gcs://path/to/keyFile.json@the-buck");
+const s = new Storage("gcs://@the-buck");
 ```
 
 For more information about configuration urls please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#configuration-url).
 
-## Google Cloud Storage
+## Authentication
 
-Google cloud service can read default credentials from an environment variable.
+There are three ways to log in:
+
+1. [Application Default Credentials](#application-default-credentials): no credentials in the config, the Google Cloud libraries find them by themselves. This works with a key file, with `gcloud auth application-default login`, and on Google Cloud with the service account of the machine.
+2. A service account key, as a path with `keyFilename` (or its alias `keyFile`), or as an object with `credentials`.
+3. Your own auth client from `google-auth-library`, with `authClient`.
+
+Use only one of `keyFilename`, `keyFile`, `credentials` and `authClient`.
+
+### Service account key
+
+```typescript
+const s = new Storage({
+  provider: Provider.GCS,
+  keyFilename: "path/to/keyFile.json",
+});
+
+// or with the content of the key file:
+const s = new Storage({
+  provider: Provider.GCS,
+  credentials: JSON.parse(fs.readFileSync("path/to/keyFile.json", "utf-8")),
+});
+
+// or with an object, e.g. with values from environment variables
+const s = new Storage({
+  provider: Provider.GCS,
+  credentials: {
+    type: "service_account",
+    project_id: "your-project-id",
+    client_email: process.env.GOOGLE_CLIENT_EMAIL, // your-service-account@your-project-id.iam.gserviceaccount.com
+    // line breaks in env vars are often stored as "\n"
+    private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
+  },
+});
+```
+
+The project id is read from the key, unless you set `projectId` in the config.
+
+> [!NOTE]
+> Since version 11, `google-auth-library` has deprecated the options `keyFilename`, `keyFile` and `credentials`. These options accept any type of credential configuration, and some types make the library fetch URLs, read files or run programs; a security risk if the configuration comes from a source you don't control. That's why the adapter doesn't pass these options on to `@google-cloud/storage`. It creates the auth client itself, as Google recommends: it only accepts a service account key (`"type": "service_account"`) and creates a `JWT` client for it. Any other type of credential configuration results in a config error.
+
+### Your own auth client
+
+For other types of credentials, for instance workload identity federation, create the auth client yourself and pass it in as `authClient`. The adapter passes it on as is.
+
+```typescript
+import { ExternalAccountClient } from "google-auth-library";
+
+const s = new Storage({
+  provider: Provider.GCS,
+  projectId: "your-project-id",
+  authClient: ExternalAccountClient.fromJSON(yourValidatedConfig),
+});
+```
+
+Use the same major version of `google-auth-library` as the adapter does (version 11).
+
+## Application Default Credentials
+
+The Google Cloud libraries can find the credentials by themselves; these are the Application Default Credentials (ADC). The deprecation of `keyFilename` and `credentials` doesn't apply to them.
 
 ```typescript
 const s = new Storage({ provider: Provider.GCS });
@@ -100,20 +165,22 @@ const s = new Storage("gcs://");
 const s = new Storage("gcs");
 ```
 
-Environment variable that is automatically read:
+Set this environment variable to the path of your service account key file:
 
 ```shell
 GOOGLE_APPLICATION_CREDENTIALS="path/to/keyFile.json"
 ```
+
+Without it, the libraries look for the credentials that `gcloud auth application-default login` creates, or, when running on Google Cloud, use the service account of the machine. See [How Application Default Credentials works](https://cloud.google.com/docs/authentication/application-default-credentials).
 
 ## Standalone
 
 You can also use the adapter standalone, without the need to create a Storage instance:
 
 ```typescript
-import { AdapterGoogleStorage } from "@sab-js/adapter-google-storage";
+import { AdapterGoogleCloud } from "@sab-js/adapter-google-cloud";
 
-const a = new AdapterGoogleStorage();
+const a = new AdapterGoogleCloud();
 const r = await a.listBuckets();
 console.log(r);
 ```

@@ -617,7 +617,7 @@ Check if the bucket is publicly accessible.
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
 > [!NOTE]
-> Both Cloudflare R2 and Cubbit do not provide a way to check if a bucket is public. You have to check this in the respective web consoles. Using this method return an error `{Cubbit | Cloudflare} does not support checking if a bucket is public, please use the {Cubbit | Cloudflare} web console";`
+> Both Cloudflare R2 and Cubbit do not provide a way to check if a bucket is public. You have to check this in the respective web consoles. Using this method returns an error `{Cubbit | Cloudflare} does not support checking if a bucket is public, please use the {Cubbit | Cloudflare} web console";`
 
 > [!NOTE]
 > If you are connected to Azure using a SAS token this method will return an error: "This request is not authorized to perform this operation using this permission."
@@ -982,7 +982,7 @@ const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
     ["content-length-range", 1, 25 * 1024 * 1024], // limit upload to 25MB
     ["starts-with", "$Content-Type", "image/"], // only allow images
     { "x-amz-server-side-encryption": "AES256" },
-    { "acl": "private" }, // if using ACLs
+    { acl: "private" }, // if using ACLs
     ["starts-with", "$x-amz-meta-user", ""], // force certain metadata fields
   ],
   fields: {
@@ -993,20 +993,21 @@ const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
 
 // Process the result in Node 18+ using Node native fetch and FormData:
 
-const {value: {url, fields}} = r;
+const {
+  value: { url, fields },
+} = r;
 const form = new FormData();
 const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 
 Object.entries((r.value as any).fields).forEach(([field, value]) => {
-    form.append(field, value as string);
+  form.append(field, value as string);
 });
 form.append("file", new Blob([fileBuffer]), fileName);
 
 response = await fetch(url, {
-    method: 'POST',
-    body: form,
+  method: "POST",
+  body: form,
 });
-
 ```
 
 #### Azure Blob
@@ -1521,49 +1522,66 @@ You can create your own adapter in a separate repository and publish it from the
 
 ## Tests
 
-If you want to run the tests you have to checkout the repository from github and install all dependencies with `npm install` or `yarn install`. There are tests for all storage types; note that you may need to add your credentials to a `.env` file, see the file `.env.default` and `config_urls.md` for more explanation, or provide credentials in another way. Also it should be noted that some of these tests require that the credentials allow to create, delete and list buckets.
+The tests use the Node.js test runner. To run them, clone the repository and install the dependencies with `npm install`.
 
-To run all Jasmine tests consecutively:
+You can run the tests against local emulators, which needs Docker but no accounts, or against the real cloud services, which needs credentials. For an overview of which emulator and which service every adapter is tested against, see [test-matrix.md](https://github.com/sab-js/storage-abstraction/blob/main/test-matrix.md).
 
-```bash
-npm run test-all
-```
+### Emulators
 
-To run the Jasmine tests per provider you can specify it as commandline argument:
+The emulators run in Docker containers, see [docker-compose.yml](https://github.com/sab-js/storage-abstraction/blob/main/tests/emulators/docker-compose.yml): S3Mock for the S3 adapters, Silo (a fork of MinIO) for the MinIO adapters, Azurite for Azure and fake-gcs-server for Google Cloud. There is no emulator for the native Backblaze B2 API, so the `b2` adapter is only tested against the real service.
 
 ```bash
-# test local disk
-npm run jasmine local
-
-# test Amazon S3
-npm run jasmine s3
-
-# test Backblaze B2 S3 API
-npm run jasmine b2-s3
-
-# and so on
+npm run emulators-up
+npm run test-emulators
+npm run emulators-down
 ```
 
-Note that you can specify the provider using the values in the `Provider` enum, see [here](README.md#instantiate-a-storage)
+These tests run in GitHub Actions on every pull request and on every push to `main`.
 
-> [!NOTE]
-> For some reason you can't run jasmine with ts-node and the current settings in tsconfig.json. So please don't forget to run `npm run tsc` after you've changed files in the `src` folder or in the `jasmine.ts` file itself. You can also run `npm run watch` to enable compiling on save.
+### Real services
 
-You can find some additional non-Jasmine tests in the file `tests/test_runs.ts`. Every test is a functions that makes a series of API calls to test certain functionality in isolation. A the bottom of this file you'll find the `run` function where you can comment out the you don't want to run.
-
-You can find the API calls in the file `tests/api_calls.ts`. Every API call is declared in a function with the same name as the API method it is calling, some additional functionality like logging and checking the result is added to the function.
-
-You can select the provider you want to test by passing it as a commandline parameter:
+Copy `.env.default` to `.env` and fill in the credentials of the services you want to test. The credentials must allow creating, listing and deleting buckets.
 
 ```bash
-npm test local
-npm test s3
-npm test b2-s3
+# all providers
+npm test
+
+# one or more providers
+TEST_PROVIDERS=s3 npm test
+TEST_PROVIDERS=aws,r2 npm test
 ```
 
-Note that the test `testPublicBucket` tries to create a public bucket. However creating a public bucket on Cloudflare R2 and on Backblaze B2 when using the S3 adapter is not possible; even if you add `{public: true}` the created bucket `sab-test-public` will be private.
+Use the values of the `Provider` enum, see [here](#instantiate-a-storage); aliases like `gcs` and `cloudflare` work as well.
 
-You can make the created bucket public using the web console of Cloudflare and Backblaze. You can also create a public bucket `sab-test-public` before you run the test.
+The tests create buckets whose names start with `sab-test-<provider>-` and delete them afterwards. A test that fails halfway may leave buckets behind; you can delete them with:
+
+```bash
+TEST_PROVIDERS=r2 npm run test-cleanup
+```
+
+This deletes every bucket whose name starts with `sab-test-r2-`, so don't run it while tests are running against the same account.
+
+In GitHub Actions these tests run every week, and you can start them manually from the Actions tab, for all providers or for a selection.
+
+### Config scenarios
+
+Some services offer more than one way to log in: Azure with an account key, a SAS token, a connection string or passwordless, and Google Cloud with Application Default Credentials, a key file, a credentials object or your own auth client. Each of these is a config scenario in [scenarios.ts](https://github.com/sab-js/storage-abstraction/blob/main/tests/helpers/scenarios.ts), with an id like `azure:sas-token`.
+
+The functional tests run the default scenario of every provider, and [configScenarios.test.ts](https://github.com/sab-js/storage-abstraction/blob/main/tests/api/configScenarios.test.ts) runs a short test for the other scenarios. A scenario whose environment variables are missing is skipped, except a default scenario: that one fails.
+
+`TEST_PROVIDERS` also accepts scenario ids. This runs all tests with the SAS token scenario:
+
+```bash
+TEST_PROVIDERS=azure:sas-token npm test
+```
+
+### Unit tests
+
+The parsing of config URLs and the handling of Google Cloud credentials are tested without network, see the folder [tests/unit](https://github.com/sab-js/storage-abstraction/blob/main/tests/unit). These tests run together with the other tests, but you can also run them on their own:
+
+```bash
+node --import tsx --test "tests/unit/*.test.ts"
+```
 
 ## Example application
 

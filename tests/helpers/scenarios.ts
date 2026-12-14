@@ -7,6 +7,7 @@
 
 import fs from "fs";
 import dotenv from "dotenv";
+import { JWT } from "google-auth-library";
 import {
   AccountSASPermissions,
   AccountSASResourceTypes,
@@ -362,15 +363,16 @@ const services: Array<ConfigScenario> = [
   },
   // Google Cloud Storage
   {
+    // the adapter creates a JWT client from the key file, see getStorageOptions() in
+    // src/AdapterGoogleCloud.ts
     id: "gs:key-file",
     provider: Provider.GS,
     target: "real",
-    default: true,
     requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
     config: () => ({ provider: Provider.GS, keyFilename: env.GOOGLE_APPLICATION_CREDENTIALS }),
   },
   {
-    // the content of the key file passed as an object
+    // the content of the key file passed as an object; the adapter creates a JWT client from it
     id: "gs:credentials",
     provider: Provider.GS,
     target: "real",
@@ -387,10 +389,33 @@ const services: Array<ConfigScenario> = [
     },
   },
   {
+    // your own auth client, which the adapter passes on as is; for credential types other than a
+    // service account key (e.g. workload identity federation) this is the way to go
+    id: "gs:auth-client",
+    provider: Provider.GS,
+    target: "real",
+    requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
+    config: () => {
+      const key = JSON.parse(
+        fs.readFileSync(env.GOOGLE_APPLICATION_CREDENTIALS as string, "utf-8")
+      );
+      return {
+        provider: Provider.GS,
+        projectId: key.project_id,
+        authClient: new JWT({
+          email: key.client_email,
+          key: key.private_key,
+          scopes: ["https://www.googleapis.com/auth/cloud-platform"],
+        }),
+      };
+    },
+  },
+  {
     // Application Default Credentials: the SDK finds the credentials by itself
     id: "gs:adc",
     provider: Provider.GS,
     target: "real",
+    default: true,
     // in both lists on purpose: `requires` skips the scenario if the variable isn't set,
     // `ambientEnv` puts it back in process.env (where the SDK looks for it) during this scenario
     requires: ["GOOGLE_APPLICATION_CREDENTIALS"],

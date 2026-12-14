@@ -22,3 +22,4 @@ Azurite*
 __blobstorage__
 __queuestorage__
 publish/*/package-lock.json
+notes.md

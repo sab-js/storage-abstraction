@@ -1,5 +1,7 @@
+import fs from "fs";
 import { Readable } from "stream";
 import { GetSignedUrlConfig, Storage as GoogleCloudStorage } from "@google-cloud/storage";
+import { JWT } from "google-auth-library";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
@@ -14,6 +16,18 @@ import {
 } from "./types/result";
 import { AdapterConfigGoogleCloud } from "./types/adapter_google_cloud";
 import { getErrorMessage, parseUrl } from "./util";
+
+// options for the constructor of @google-cloud/storage, or an error
+type StorageOptionsResult =
+  | { value: { [id: string]: any }; error: null } // eslint-disable-line
+  | { value: null; error: string };
+
+// the scopes that @google-cloud/storage requests by default
+const SCOPES = [
+  "https://www.googleapis.com/auth/iam",
+  "https://www.googleapis.com/auth/cloud-platform",
+  "https://www.googleapis.com/auth/devstorage.full_control",
+];
 
 export class AdapterGoogleCloud extends AbstractAdapter {
   protected _provider = Provider.GS;
@@ -45,15 +59,79 @@ export class AdapterGoogleCloud extends AbstractAdapter {
       }
     }
 
-    try {
-      this._client = new GoogleCloudStorage(this._config as object);
-    } catch (e) {
-      this._configError = `[configError] ${getErrorMessage(e)}`;
-    }
-
     if (typeof this.config.bucketName !== "undefined") {
       this._bucketName = this.config.bucketName;
     }
+
+    const { value: options, error } = this.getStorageOptions();
+    if (error !== null) {
+      // don't create a client: without credentials it would fall back to Application Default
+      // Credentials and connect with a different account than the one that was configured
+      this._configError = `[configError] ${error}`;
+      return;
+    }
+    try {
+      this._client = new GoogleCloudStorage(options);
+    } catch (e) {
+      this._configError = `[configError] ${getErrorMessage(e)}`;
+    }
+  }
+
+  /**
+   * google-auth-library has deprecated the options keyFilename, keyFile and credentials, because
+   * they accept any type of credential configuration, and some types make the library fetch URLs,
+   * read files or run programs. For these options the adapter therefore creates the auth client
+   * itself, as Google recommends: it only accepts service account keys and creates a JWT client
+   * for them. Without these options the config is passed on as is: with `authClient` your own
+   * client is used, otherwise Application Default Credentials.
+   */
+  private getStorageOptions(): StorageOptionsResult {
+    const { keyFilename, keyFile, credentials, ...options } = this._config;
+    const given = [
+      typeof keyFilename !== "undefined" ? "keyFilename" : null,
+      typeof keyFile !== "undefined" ? "keyFile" : null,
+      typeof credentials !== "undefined" ? "credentials" : null,
+      typeof options.authClient !== "undefined" ? "authClient" : null,
+    ].filter((key) => key !== null);
+    if (given.length === 0) {
+      return { value: options, error: null };
+    }
+    if (given.length > 1) {
+      return { value: null, error: `use only one of these options: ${given.join(", ")}` };
+    }
+    if (given[0] === "authClient") {
+      return { value: options, error: null };
+    }
+
+    let key;
+    if (typeof credentials !== "undefined") {
+      key = credentials;
+    } else {
+      const file = (keyFilename ?? keyFile) as string;
+      try {
+        key = JSON.parse(fs.readFileSync(file, "utf-8"));
+      } catch (e) {
+        return { value: null, error: `could not read key file "${file}": ${getErrorMessage(e)}` };
+      }
+    }
+    if (key === null || typeof key !== "object" || key.type !== "service_account") {
+      return {
+        value: null,
+        error: `${given[0]} only accepts a service account key, got type "${key?.type}"; for other credential types use Application Default Credentials or pass an authClient`,
+      };
+    }
+
+    const authClient = new JWT({ scopes: options.scopes ?? SCOPES });
+    try {
+      // checks that client_email and private_key are present
+      authClient.fromJSON(key);
+    } catch (e) {
+      return { value: null, error: getErrorMessage(e) };
+    }
+    return {
+      value: { ...options, authClient, projectId: options.projectId ?? key.project_id },
+      error: null,
+    };
   }
 
   // protected, called by methods of public API via AbstractAdapter
@@ -152,7 +230,10 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
+  protected override async _removeFile(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObject> {
     try {
       const file = this._client.bucket(bucketName).file(fileName);
       await this._client.bucket(bucketName).file(fileName).delete();
@@ -183,12 +264,14 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
+  protected override async _addFile(
+    params: FileBufferParams | FileStreamParams
+  ): Promise<ResultObject> {
     try {
       let readStream: Readable;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
         readStream = new Readable();
-        readStream._read = (): void => { }; // _read is required but you can noop it
+        readStream._read = (): void => {}; // _read is required but you can noop it
         readStream.push((params as FileBufferParams).buffer);
         readStream.push(null);
       } else if (typeof (params as FileStreamParams).stream !== "undefined") {
@@ -217,7 +300,10 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
+  protected override async _listFiles(
+    bucketName: string,
+    numFiles: number
+  ): Promise<ResultObjectFiles> {
     try {
       const data = await this._client.bucket(bucketName).getFiles();
       let files: Array<[string, number]> = data[0].map((f) => [
@@ -236,7 +322,10 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectNumber> {
     try {
       const file = this._client.bucket(bucketName).file(fileName);
       const [metadata] = await file.getMetadata();
@@ -255,7 +344,10 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(
+    bucketName: string,
+    fileName: string
+  ): Promise<ResultObjectBoolean> {
     try {
       const data = await this._client.bucket(bucketName).file(fileName).exists();
       // console.log(data);

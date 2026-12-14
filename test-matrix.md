@@ -42,7 +42,7 @@ Every way to log in is a scenario in `tests/helpers/scenarios.ts`, with an id li
 - `tests/api/configScenarios.test.ts` runs a short smoke test (create a bucket, add and list a file, delete the bucket) for the other scenarios.
 - `tests/unit/configString.test.ts` checks, without network, that config strings are parsed into the same config objects. That's why there are no scenarios with config strings.
 
-`TEST_PROVIDERS` accepts provider ids and scenario ids; `TEST_PROVIDERS=azure:sas-token` runs all tests with that scenario. A scenario whose env vars are missing is skipped, except a default scenario: that one fails.
+`TEST_PROVIDERS` accepts provider ids and scenario ids; `TEST_PROVIDERS=azure:sas-token` runs all tests with that scenario. In the workflow `test-real-services.yml` use the `scenarios` input for this. A scenario whose env vars are missing is skipped, except a default scenario: that one fails.
 
 | Provider  | Emulator scenarios                            | Real service scenarios                                      |
 | --------- | --------------------------------------------- | ----------------------------------------------------------- |
@@ -51,7 +51,7 @@ Every way to log in is a scenario in `tests/helpers/scenarios.ts`, with an id li
 | `minio`   | **default**                                   | **default**                                                 |
 | `b2`      | none                                          | **default**                                                 |
 | `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, passwordless |
-| `gs`      | **default**                                   | **key-file**, credentials, adc                              |
+| `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client                 |
 
 Default scenarios in bold; the S3 family is `aws`, `s3`, `b2-s3`, `r2`, `cubbit` and `minio-s3`.
 

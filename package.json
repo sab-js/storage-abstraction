@@ -22,6 +22,7 @@
     "@google-cloud/storage": "^8.4.0",
     "backblaze-b2": "^1.7.1",
     "glob": "^13.0.6",
+    "google-auth-library": "^11.3.4",
     "minio": "^8.0.7",
     "rimraf": "^6.1.3"
   },

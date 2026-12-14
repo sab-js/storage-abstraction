@@ -57,7 +57,7 @@ export interface StorageAdapterConfig extends AdapterConfig {
 The type of the configuration object for this adapter:
 
 ```typescript
-export interface AdapterConfigAzure extends AdapterConfig {
+export interface AdapterConfigAzureBlob extends AdapterConfig {
   accountName?: string;
   connectionString?: string;
   accountKey?: string;

@@ -57,7 +57,7 @@ export interface StorageAdapterConfig extends AdapterConfig {
 The type of the configuration object for this adapter:
 
 ```typescript
-export interface AdapterConfigB2 extends AdapterConfig {
+export interface AdapterConfigBackblazeB2 extends AdapterConfig {
   applicationKey: string;
   applicationKeyId: string;
 }
