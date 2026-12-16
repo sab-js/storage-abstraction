@@ -1,4 +1,4 @@
-# 3.0.6
+# 3.1.0
 
 - the option `mode` was ignored, the mode was always `0o777`; an invalid mode still falls back to `0o777`
 - config urls: the provider is stored as `provider` instead of `type`

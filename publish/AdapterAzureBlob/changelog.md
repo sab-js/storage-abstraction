@@ -1,4 +1,4 @@
-# 3.0.7
+# 3.1.0
 
 - config urls: a connection string (`connectionString`) and a SAS token (`sasToken`, URL encoded because it contains `&`) can be passed in the query string
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)

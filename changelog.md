@@ -4,24 +4,24 @@ Since version 3.0 every package in the `publish` folder has its own version and 
 
 | Package                         | Version |                                                       |
 | ------------------------------- | ------- | ----------------------------------------------------- |
-| `@sab-js/storage-abstraction`   | 3.0.7   | [changelog](publish/Storage/changelog.md)             |
-| `@sab-js/adapter-local`         | 3.0.6   | [changelog](publish/AdapterLocal/changelog.md)        |
-| `@sab-js/adapter-amazon-s3`     | 3.0.9   | [changelog](publish/AdapterAmazonS3/changelog.md)     |
-| `@sab-js/adapter-s3`            | 3.0.9   | [changelog](publish/AdapterS3/changelog.md)           |
-| `@sab-js/adapter-backblaze-s3`  | 3.0.7   | [changelog](publish/AdapterBackblazeS3/changelog.md)  |
-| `@sab-js/adapter-cloudflare-s3` | 3.0.9   | [changelog](publish/AdapterCloudflareS3/changelog.md) |
-| `@sab-js/adapter-cubbit-s3`     | 3.0.9   | [changelog](publish/AdapterCubbitS3/changelog.md)     |
-| `@sab-js/adapter-minio-s3`      | 3.0.10  | [changelog](publish/AdapterMinioS3/changelog.md)      |
-| `@sab-js/adapter-minio`         | 3.0.5   | [changelog](publish/AdapterMinio/changelog.md)        |
-| `@sab-js/adapter-backblaze-b2`  | 3.0.6   | [changelog](publish/AdapterBackblazeB2/changelog.md)  |
-| `@sab-js/adapter-azure-blob`    | 3.0.7   | [changelog](publish/AdapterAzureBlob/changelog.md)    |
-| `@sab-js/adapter-google-cloud`  | 3.0.7   | [changelog](publish/AdapterGoogleCloud/changelog.md)  |
+| `@sab-js/storage-abstraction`   | 3.1.0   | [changelog](publish/Storage/changelog.md)             |
+| `@sab-js/adapter-local`         | 3.1.0   | [changelog](publish/AdapterLocal/changelog.md)        |
+| `@sab-js/adapter-amazon-s3`     | 3.1.0   | [changelog](publish/AdapterAmazonS3/changelog.md)     |
+| `@sab-js/adapter-s3`            | 3.1.0   | [changelog](publish/AdapterS3/changelog.md)           |
+| `@sab-js/adapter-backblaze-s3`  | 3.1.0   | [changelog](publish/AdapterBackblazeS3/changelog.md)  |
+| `@sab-js/adapter-cloudflare-s3` | 3.1.0   | [changelog](publish/AdapterCloudflareS3/changelog.md) |
+| `@sab-js/adapter-cubbit-s3`     | 3.1.0   | [changelog](publish/AdapterCubbitS3/changelog.md)     |
+| `@sab-js/adapter-minio-s3`      | 3.1.0   | [changelog](publish/AdapterMinioS3/changelog.md)      |
+| `@sab-js/adapter-minio`         | 3.1.0   | [changelog](publish/AdapterMinio/changelog.md)        |
+| `@sab-js/adapter-backblaze-b2`  | 3.1.0   | [changelog](publish/AdapterBackblazeB2/changelog.md)  |
+| `@sab-js/adapter-azure-blob`    | 3.1.0   | [changelog](publish/AdapterAzureBlob/changelog.md)    |
+| `@sab-js/adapter-google-cloud`  | 3.1.0   | [changelog](publish/AdapterGoogleCloud/changelog.md)  |
 
-## Unreleased
+## 3.1.0
 
 ### Packages
 
-All packages require Node.js 22 or newer. Highlights, see the changelogs of the packages for all changes:
+All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see the changelogs of the packages for all changes:
 
 - Google Cloud: for `keyFilename`, `keyFile` and `credentials` the adapter creates the auth client itself, because `google-auth-library` 11 has deprecated these options; they only accept a service account key. New option `authClient`. `getProvider()` returns `"gs"` instead of `"gcs"`
 - Storage: provider aliases (`gcs`, `backblaze`, `backblaze-s3`, `cloudflare`) are resolved to their canonical value; loading functional adapters works again

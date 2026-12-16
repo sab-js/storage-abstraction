@@ -1,4 +1,4 @@
-# 3.0.7
+# 3.1.0
 
 - for the options `keyFilename`, `keyFile` and `credentials` the adapter creates the auth client itself, because `google-auth-library` 11 has deprecated these options; this removes the deprecation warning
 - `keyFilename`, `keyFile` and `credentials` only accept a service account key (`"type": "service_account"`); any other type of credential configuration, a missing key file or an invalid key results in a config error

@@ -1,4 +1,4 @@
-# 3.0.5
+# 3.1.0
 
 - config urls: the query parameters `port`, `useSSL` and `region` were ignored, only `endPoint` was used
 - config urls: the provider is stored as `provider` instead of `type`

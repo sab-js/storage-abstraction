@@ -1,4 +1,4 @@
-# 3.0.6
+# 3.1.0
 
 - config urls: the provider is stored as `provider` instead of `type`
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)

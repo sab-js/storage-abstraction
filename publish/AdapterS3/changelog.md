@@ -1,4 +1,4 @@
-# 3.0.9
+# 3.1.0
 
 - config urls: `"true"` and `"false"` in the query string become booleans (e.g. `forcePathStyle=false` was the string `"false"`, which counts as true) and `maxAttempts` becomes a number
 - provider aliases are resolved, e.g. `cloudflare` becomes `r2`

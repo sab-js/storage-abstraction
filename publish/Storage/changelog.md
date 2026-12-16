@@ -1,4 +1,4 @@
-# 3.0.7
+# 3.1.0
 
 - provider aliases (`gcs`, `backblaze`, `backblaze-s3`, `cloudflare`) are resolved to their canonical value (`gs`, `b2`, `b2-s3`, `r2`) in config objects and config urls
 - `Provider.GCS` is now an alias with the value `"gs"` (was `"gcs"`), like the other aliases; `getProvider()` returns `"gs"` for Google Cloud
