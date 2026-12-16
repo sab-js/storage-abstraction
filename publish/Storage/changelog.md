@@ -40,7 +40,7 @@
 - removed option `{allVersions: boolean}` for `removeFile`
 - `removeFile` does not fail if the file doesn't exist
 - `deleteBucket` does not fail if the bucket doesn't exist
-- see also the [migration guide](https://github.com/sab-js/storage-abstraction/blob/main/migration_to_api3.0.md)
+- see also the [migration guide](https://github.com/sab-js/storage-abstraction/blob/main/docs/migration_to_api3.0.md)
 
 # 2.2.1
 
@@ -95,7 +95,7 @@
 
 # 2.0.0
 
-- Complete overhaul of the API. If you are using API 1.x please read the [migration document](migration_to_api2.1.md)
+- Complete overhaul of the API. If you are using API 1.x please read the [migration document](https://github.com/sab-js/storage-abstraction/blob/main/docs/migration_to_api2.1.md)
 
 # 1.5.6
 
