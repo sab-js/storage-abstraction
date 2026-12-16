@@ -98,7 +98,11 @@ async function copy(): Promise<string> {
       //   );
       // }
 
-      if (["AdapterMinioS3", "AdapterCubbitS3", "AdapterBackblazeS3", "AdapterCloudflareS3"].indexOf(val) !== -1) {
+      if (
+        ["AdapterMinioS3", "AdapterCubbitS3", "AdapterBackblazeS3", "AdapterCloudflareS3"].indexOf(
+          val
+        ) !== -1
+      ) {
         acc.push(
           fs.promises.copyFile(
             path.join(...buildPath, `AdapterAmazonS3.${ext}`),
@@ -155,7 +159,12 @@ async function copy(): Promise<string> {
       });
 
       // copy customized definitely typed file
-      acc.push(fs.promises.copyFile(path.join("src", "types", "backblaze-b2.d.ts"), path.join("publish", "AdapterBackblazeB2", "dist", "types", "backblaze-b2.d.ts")));
+      acc.push(
+        fs.promises.copyFile(
+          path.join("src", "types", "backblaze-b2.d.ts"),
+          path.join("publish", "AdapterBackblazeB2", "dist", "types", "backblaze-b2.d.ts")
+        )
+      );
     });
 
     // acc.push(
