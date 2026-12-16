@@ -1,5 +1,6 @@
 # 3.1.0
 
+- read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
 - provider aliases (`gcs`, `backblaze`, `backblaze-s3`, `cloudflare`) are resolved to their canonical value (`gs`, `b2`, `b2-s3`, `r2`) in config objects and config urls
 - `Provider.GCS` is now an alias with the value `"gs"` (was `"gcs"`), like the other aliases; `getProvider()` returns `"gs"` for Google Cloud
 - fixed loading functional adapters (e.g. `b2f`): they were looked up in the list of class adapters
@@ -49,11 +50,10 @@
 - added `getPublicURL` and `getSignedURL`
 - added `bucketIsPublic` (does not work for CloudFlare and Cubbit)
 - added extra key to the options object of all `addFile` functions: `useSignedURL` (boolean) &rarr; returns the presigned url instead of the public url when set to `true`
-- added extra key to the options object of `createBucket`:  `public` (boolean) &rarr; creates a public bucket when set to `true`
+- added extra key to the options object of `createBucket`: `public` (boolean) &rarr; creates a public bucket when set to `true`
 - you can call `createBucket` without providing a bucket name. If a bucket name is selected, either in the initialization configuration of by setting one using `setSelectedBucket`, a bucket with that name will be created. If the selected bucket is null, an error will be returned.
 - fix: if you delete the selected bucket, the selected bucket will be set to `null`
 - fix: include @deprecated functions
-
 
 # 2.2.0
 

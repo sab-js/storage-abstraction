@@ -1,5 +1,6 @@
 # 3.1.0
 
+- read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
 - config urls: the query parameters `port`, `useSSL` and `region` were ignored, only `endPoint` was used
 - config urls: the provider is stored as `provider` instead of `type`
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
