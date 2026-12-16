@@ -41,3 +41,20 @@ jobs:
       - name: Emulator logs
         if: failure()
         run: docker compose -f tests/emulators/docker-compose.yml logs
+
+  # the same build and check as in the publish workflow, so a package that is missing a file
+  # or a dependency shows up in the pull request instead of when publishing
+  check-packages:
+    runs-on: ubuntu-latest
+    name: Build and check the packages
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: "24.x"
+          cache: npm
+      - run: npm ci
+      - name: Build the packages
+        run: npm run copy
+      - name: Check the packages
+        run: npm run check-packages
