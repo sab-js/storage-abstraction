@@ -5,7 +5,8 @@ import { builtinModules, createRequire } from "module";
 // Checks the packages in the publish folder before they are published; run it after
 // `npm run copy`. copy.ts decides per package which built files go in, so it's easy to miss
 // a file or a dependency. For every package it checks that:
-// - the files in `main` and `types` of its package.json exist
+// - the files in `main` and `types` of its package.json exist, and a README.md (the one of the
+//   Storage package is a copy of the root README.md, see copy_readme.ts)
 // - every local import in dist (require("./...") in .js, from "./..." in .d.ts) points to a
 //   file in the same package
 // - every other import is a Node.js built-in module or a dependency in its package.json
@@ -13,7 +14,7 @@ import { builtinModules, createRequire } from "module";
 //
 // Exits with code 1 if a check fails.
 //
-// usage: tsx check_packages.ts
+// usage: npm run check-packages
 
 type PackageJson = {
   name: string;
@@ -76,6 +77,10 @@ dirs.forEach((dir) => {
     } else if (!fs.existsSync(path.join(dir, file))) {
       errors.push(`"${key}" file ${file} doesn't exist`);
     }
+  }
+
+  if (!fs.existsSync(path.join(dir, "README.md"))) {
+    errors.push("no README.md");
   }
 
   const dist = path.join(dir, "dist");

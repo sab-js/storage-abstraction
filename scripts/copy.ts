@@ -154,8 +154,6 @@ async function copy(): Promise<string> {
         );
       });
 
-      // copy README to Storage
-      acc.push(fs.promises.copyFile("README.md", path.join("publish", "Storage", "README.md")));
       // copy customized definitely typed file
       acc.push(fs.promises.copyFile(path.join("src", "types", "backblaze-b2.d.ts"), path.join("publish", "AdapterBackblazeB2", "dist", "types", "backblaze-b2.d.ts")));
     });

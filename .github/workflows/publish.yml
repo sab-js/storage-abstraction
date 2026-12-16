@@ -4,6 +4,8 @@ name: publish
 # Authentication uses npm trusted publishing (OIDC), so no npm token is needed; every
 # package must have this repository and workflow file configured as trusted publisher
 # on npmjs.com.
+#
+# Only publishes from main, which the ci workflow tests on every pull request and every push.
 
 on:
   # push:
@@ -23,14 +25,17 @@ jobs:
       contents: read
       id-token: write # needed for trusted publishing and provenance
     steps:
+      - name: Only publish from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Packages can only be published from main, this run is for ${GITHUB_REF}"
+          exit 1
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0
         with:
           node-version: "24.x" # trusted publishing needs npm >= 11.5.1
           registry-url: "https://registry.npmjs.org"
       - run: npm ci
-      # tests for the local adapter and the unit tests; they need no credentials
-      - run: npm run test-local
       # builds the dist folders in ./publish; the build output isn't in git
       - name: Build the packages
         run: npm run copy

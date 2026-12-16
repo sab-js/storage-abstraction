@@ -18,14 +18,14 @@
     "preserveConstEnums": true,
     "typeRoots": ["./node_modules/@types", "./src/types"]
   },
-  "include": ["src/**/*", "tests/**/*", "./sync_deps.ts", "./check_packages.ts", "toc/*"],
+  "include": ["src/**/*", "tests/**/*", "scripts/**/*"],
   "exclude": ["node_modules", "publish", "src/template_class.ts", "src/template_functional.ts"],
   "watchOptions": {
     "watchFile": "useFsEvents",
     "watchDirectory": "useFsEvents",
     "fallbackPolling": "dynamicPriority",
     "synchronousWatchDirectory": true,
-    "excludeDirectories": ["node_modules", "publish", "build", "toc"],
-    "excludeFiles": ["copy.ts"]
+    "excludeDirectories": ["node_modules", "publish", "build"],
+    "excludeFiles": ["scripts/**/*"]
   }
 }

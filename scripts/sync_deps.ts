@@ -12,7 +12,7 @@ import { execSync } from "child_process";
 // the version number hasn't been increased yet, the patch version is bumped so that the
 // package can be published. Running this script again doesn't bump the version again.
 //
-// usage: tsx sync_deps.ts
+// usage: npm run sync-deps
 
 type Dependencies = { [key: string]: string };
 type Engines = { [key: string]: string };

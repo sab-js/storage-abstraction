@@ -1520,7 +1520,7 @@ You can create your own adapter in a separate repository and publish it from the
 3. Create an index file in the `./src/indexes` folder
 4. Create a folder with the same name as your adapter in the `./publish` folder
 5. Add a package.json and a README.md file to this folder
-6. Add your adapter to the `copy.ts` file in the root folder
+6. Add your adapter to the file `scripts/copy.ts`
 
 ## Tests
 

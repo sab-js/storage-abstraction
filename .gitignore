@@ -22,4 +22,6 @@ Azurite*
 __blobstorage__
 __queuestorage__
 publish/*/package-lock.json
+# copy of README.md, created by npm run copy and npm run toc
+publish/Storage/README.md
 notes.md
