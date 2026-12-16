@@ -1,3 +1,10 @@
+# 3.0.7
+
+- config urls: `"true"` and `"false"` in the query string become booleans (e.g. `forcePathStyle=false` was the string `"false"`, which counts as true) and `maxAttempts` becomes a number
+- config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- requires Node.js 22 or newer (`engines` field)
+- README: the examples use `provider: Provider.B2_S3` instead of `type: StorageType.BACKBLAZE_B2`, added missing commas
+
 # 3.0.6
 
 - first release published from GitHub Actions using npm trusted publishing, with provenance

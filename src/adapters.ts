@@ -50,10 +50,5 @@ export function getAvailableAdapters(): string {
     .join(", ");
 }
 
-/**
- * Resolves an alias like "cloudflare" to its canonical provider value ("r2");
- * returns the input unchanged if it isn't an alias.
- */
-export function resolveProvider(provider: string): string {
-  return providerAliases[provider] ?? provider;
-}
+// defined in util.ts because that file is part of every package, this file only of Storage
+export { resolveProvider } from "./util";

@@ -1,3 +1,11 @@
+# 3.0.5
+
+- config urls: the query parameters `port`, `useSSL` and `region` were ignored, only `endPoint` was used
+- config urls: the provider is stored as `provider` instead of `type`
+- config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- requires Node.js 22 or newer (`engines` field)
+- README: the examples use `provider` instead of `type`, fixed syntax errors in the examples
+
 # 3.0.4
 
 - first release published from GitHub Actions using npm trusted publishing, with provenance

@@ -43,8 +43,7 @@ import {
   ResultObjectStream,
 } from "./types/result";
 import { AdapterConfigAmazonS3 } from "./types/adapter_amazon_s3";
-import { convertQueryValues, getErrorMessage, parseUrl } from "./util";
-import { resolveProvider } from "./adapters";
+import { convertQueryValues, getErrorMessage, parseUrl, resolveProvider } from "./util";
 
 // options of the S3Client that are numbers; in a config url they are strings
 const S3_NUMBER_OPTIONS = ["maxAttempts"];

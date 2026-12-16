@@ -1,11 +1,19 @@
 import { URL } from "url";
-import { Provider } from "./types/general";
+import { Provider, providerAliases } from "./types/general";
 import {
   ParseUrlResult,
   ResultObject,
   ResultObjectBoolean,
   ResultObjectNumber,
 } from "./types/result";
+
+/**
+ * Resolves an alias like "cloudflare" to its canonical provider value ("r2");
+ * returns the input unchanged if it isn't an alias.
+ */
+export function resolveProvider(provider: string): string {
+  return providerAliases[provider] ?? provider;
+}
 
 export const getErrorMessage = (error: unknown): string => {
   if (error instanceof Error) return error.message;

@@ -28,9 +28,15 @@ jobs:
         with:
           node-version: "24.x" # trusted publishing needs npm >= 11.5.1
           registry-url: "https://registry.npmjs.org"
-      # also runs the prepare script, which builds the dist folders in ./publish
       - run: npm ci
+      # tests for the local adapter and the unit tests; they need no credentials
       - run: npm run test-local
+      # builds the dist folders in ./publish; the build output isn't in git
+      - name: Build the packages
+        run: npm run copy
+      # checks that every package contains all files it imports and declares all its dependencies
+      - name: Check the packages
+        run: npm run check-packages
       - name: Publish packages with a new version
         run: |
           for dir in publish/*/; do

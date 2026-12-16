@@ -1,3 +1,15 @@
+# 3.0.6
+
+- the option `mode` was ignored, the mode was always `0o777`; an invalid mode still falls back to `0o777`
+- config urls: the provider is stored as `provider` instead of `type`
+- config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- requires Node.js 22 or newer (`engines` field)
+- README: the examples use `provider` instead of `type`
+
+# 3.0.5
+
+- update glob to 14 in adapter-local as per PR#105 (@jracabado)
+
 # 3.0.4
 
 - first release published from GitHub Actions using npm trusted publishing, with provenance

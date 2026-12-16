@@ -1,3 +1,16 @@
+# 3.0.7
+
+- for the options `keyFilename`, `keyFile` and `credentials` the adapter creates the auth client itself, because `google-auth-library` 11 has deprecated these options; this removes the deprecation warning
+- `keyFilename`, `keyFile` and `credentials` only accept a service account key (`"type": "service_account"`); any other type of credential configuration, a missing key file or an invalid key results in a config error
+- new option `authClient` for your own auth client from `google-auth-library`, e.g. for workload identity federation
+- using more than one of `keyFilename`, `keyFile`, `credentials` and `authClient` results in a config error
+- `getProvider()` returns `"gs"` instead of `"gcs"`; `Provider.GCS` is now an alias with the value `"gs"`, so comparisons with `Provider.GCS` keep working
+- config urls: the provider is stored as `provider` instead of `type`
+- config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- added dependency `google-auth-library`
+- requires Node.js 22 or newer (`engines` field)
+- README: new section about authentication, the examples use Application Default Credentials, fixed the config url examples and the names in the standalone example
+
 # 3.0.6
 
 - first release published from GitHub Actions using npm trusted publishing, with provenance

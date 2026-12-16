@@ -1,3 +1,11 @@
+# 3.0.9
+
+- config urls: `"true"` and `"false"` in the query string become booleans (e.g. `forcePathStyle=false` was the string `"false"`, which counts as true) and `maxAttempts` becomes a number
+- provider aliases are resolved, e.g. `cloudflare` becomes `r2`
+- config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- requires Node.js 22 or newer (`engines` field)
+- README: the examples use `provider` and `Provider` instead of `type` and `StorageType`, added missing commas
+
 # 3.0.8
 
 - first release published from GitHub Actions using npm trusted publishing, with provenance
