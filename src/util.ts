@@ -1,11 +1,6 @@
 import { URL } from "url";
 import { Provider, providerAliases } from "./types/general";
-import {
-  ParseUrlResult,
-  ResultObject,
-  ResultObjectBoolean,
-  ResultObjectNumber,
-} from "./types/result";
+import { ParseUrlResult, ResultObjectNumber } from "./types/result";
 
 /**
  * Resolves an alias like "cloudflare" to its canonical provider value ("r2");

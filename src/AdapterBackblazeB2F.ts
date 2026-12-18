@@ -1,5 +1,4 @@
 import fs from "fs";
-import B2 from "backblaze-b2";
 
 import { Options, StreamOptions, Provider, IAdapter } from "./types/general";
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./types/add_file_params";
