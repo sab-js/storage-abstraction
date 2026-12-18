@@ -182,7 +182,10 @@ export class AdapterLocal extends AbstractAdapter {
     try {
       // remove all files and folders inside bucket directory, but not the directory itself
       const p = path.join(this._config.directory, name);
-      await rimraf(p, { preserveRoot: false });
+      const entries = await fs.promises.readdir(p);
+      await Promise.all(
+        entries.map((entry) => fs.promises.rm(path.join(p, entry), { recursive: true, force: true }))
+      );
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -199,7 +202,10 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string): Promise<ResultObjectFiles> {
+  protected override async _listFiles(
+    bucketName: string,
+    numFiles: number
+  ): Promise<ResultObjectFiles> {
     try {
       const storagePath = path.join(this._config.directory, bucketName);
       const { value: files, error } = await this.globFiles(storagePath);
@@ -207,7 +213,7 @@ export class AdapterLocal extends AbstractAdapter {
         return { value: null, error };
       }
       const result: [string, number][] = [];
-      for (let i = 0; i < files.length; i += 1) {
+      for (let i = 0; i < files.length && i < numFiles; i += 1) {
         const f = files[i];
         const stat = await fs.promises.stat(f);
         // result.push([path.basename(f), stat.size])

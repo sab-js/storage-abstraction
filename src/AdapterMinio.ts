@@ -225,7 +225,7 @@ export class AdapterMinio extends AbstractAdapter {
     fileName: string,
     _options: Options
   ): Promise<ResultObject> {
-    let url = `https://${this.config.endPoint}`;
+    let url = `${this.config.useSSL ? "https" : "http"}://${this.config.endPoint}`;
     if (this.config.port) {
       url += `:${this.config.port}`;
     }
@@ -250,7 +250,7 @@ export class AdapterMinio extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string, _numFiles: number): Promise<ResultObjectFiles> {
+  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
     try {
       const stream = this._client.listObjectsV2(bucketName, "", true);
       const files: Array<[string, number]> = [];
@@ -258,6 +258,11 @@ export class AdapterMinio extends AbstractAdapter {
         stream.on("data", function (obj) {
           if (typeof obj.name !== "undefined") {
             files.push([obj.name, obj.size]);
+          }
+          // stop listing once we have enough files
+          if (files.length >= numFiles) {
+            stream.destroy();
+            resolve({ value: files, error: null });
           }
         });
         stream.on("end", function () {
@@ -270,7 +275,7 @@ export class AdapterMinio extends AbstractAdapter {
       if (streamError !== null) {
         return { value: null, error: streamError };
       }
-      return { value: files, error: null };
+      return { value: files.slice(0, numFiles), error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }

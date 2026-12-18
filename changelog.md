@@ -32,6 +32,7 @@ The API hasn't changed, but some fixes change the behaviour of existing code. Up
 - **MinIO**: in a config url `port`, `useSSL` and `region` were ignored, the adapter always connected over SSL on port 443. Check that these parameters are correct, or remove them.
 - **S3 adapters**: in a config url `"true"` and `"false"` become booleans. `forcePathStyle=false` used to be the string `"false"`, which counts as true, so path style urls were used anyway; now virtual-hosted style urls are used.
 - **Local**: the option `mode` was ignored and directories always got mode `0o777`; now the configured mode is used.
+- **Local, MinIO and Azure: `listFiles`** returns at most `numFiles` files, like the other adapters. Without `numFiles` that is at most 10,000 files; before, these adapters always returned all files.
 - **`storage.config` of a config url**: the local, MinIO, Google Cloud and Backblaze B2 adapters store the provider as `provider` instead of `type`.
 - **Config urls**: the values in the query string, the username and the password are URL decoded, e.g. `%2F` becomes `/`. A password may contain `:`, so in `key:secret:9000@bucket` the password is now `secret:9000` instead of `secret`. No adapter uses a port in that place; the MinIO adapter reads the port from the query string (`?port=9000`).
 
@@ -41,10 +42,11 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 
 - Google Cloud: for `keyFilename`, `keyFile` and `credentials` the adapter creates the auth client itself, because `google-auth-library` 11 has deprecated these options; they only accept a service account key. New option `authClient`. `getProvider()` returns `"gs"` instead of `"gcs"`
 - Storage: provider aliases (`gcs`, `backblaze`, `backblaze-s3`, `cloudflare`) are resolved to their canonical value; loading functional adapters works again
-- Local: the option `mode` was ignored
-- MinIO: the query parameters `port`, `useSSL` and `region` of a config url were ignored
+- Local: the option `mode` was ignored; `clearBucket` also removed the bucket itself
+- MinIO: the query parameters `port`, `useSSL` and `region` of a config url were ignored; `getPublicURL` always returned an https url
 - S3 adapters: `"true"`, `"false"` and `maxAttempts` in a config url are converted to booleans and a number
-- Azure: a connection string and a SAS token can be passed in a config url
+- Azure: a connection string and a SAS token can be passed in a config url; `clearBucket` didn't remove files in subdirectories
+- Local, MinIO and Azure: `listFiles` ignored `numFiles`
 - all adapters: fixes in parsing config urls; the provider is stored as `provider` instead of `type`
 
 ### Repository
@@ -52,6 +54,7 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 - the tests use the Node.js test runner instead of Jasmine; they run against local emulators in Docker (on every pull request) and against the real services (weekly)
 - config scenarios: the tests cover every way to log in, e.g. a SAS token for Azure or Application Default Credentials for Google Cloud
 - unit tests for parsing config urls and for the Google Cloud credentials
+- tests for every API method, and scenario tests: the life of a file, the selected bucket, special file names, many files and a public bucket
 - `npm run check-packages` checks that every package contains all files it imports and declares all its dependencies; runs in CI and before publishing
 - the publish workflow only publishes from `main`
 - the build scripts moved to the `scripts` folder; `CONTRIBUTING.md` explains how to add an adapter and how to run the tests; other documentation moved to the `docs` folder

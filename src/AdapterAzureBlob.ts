@@ -234,20 +234,10 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _clearBucket(name: string): Promise<ResultObject> {
     try {
-      // const containerClient = this._client.getContainerClient(name);
-      // const blobs = containerClient.listBlobsFlat();
-      // for await (const blob of blobs) {
-      //   console.log(blob.name);
-      //   await containerClient.deleteBlob(blob.name);
-      // }
+      // a flat list contains all blobs, also those in "subdirectories" (names with a "/")
       const containerClient = this._client.getContainerClient(name);
-      const blobs = containerClient.listBlobsByHierarchy("/");
-      for await (const blob of blobs) {
-        if (blob.kind === "prefix") {
-          // console.log("prefix", blob);
-        } else {
-          await containerClient.deleteBlob(blob.name);
-        }
+      for await (const blob of containerClient.listBlobsFlat()) {
+        await containerClient.deleteBlob(blob.name);
       }
       return { value: "ok", error: null };
     } catch (e) {
@@ -282,6 +272,9 @@ export class AdapterAzureBlob extends AbstractAdapter {
       for await (const blob of data) {
         if (typeof blob.properties.contentLength !== "undefined") {
           files.push([blob.name, blob.properties.contentLength]);
+        }
+        if (files.length >= numFiles) {
+          break;
         }
       }
       return { value: files, error: null };

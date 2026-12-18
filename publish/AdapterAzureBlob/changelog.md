@@ -1,6 +1,8 @@
 # 3.1.0
 
 - read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
+- `listFiles` ignored `numFiles`
+- `clearBucket` didn't remove files in subdirectories
 - config urls: a connection string (`connectionString`) and a SAS token (`sasToken`, URL encoded because it contains `&`) can be passed in the query string
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
 - requires Node.js 22 or newer (`engines` field)
