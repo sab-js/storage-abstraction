@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { dataPath } from "../helpers/paths";
 import { ok } from "../helpers/ok";
 import { getFileProbe } from "../helpers/fileExists";
+import { streamToBuffer } from "../helpers/streamToBuffer";
 import {
   getSuiteScenarios,
   scenarioOptions,
@@ -58,6 +59,75 @@ for (const scenario of getSuiteScenarios()) {
         })
       );
       assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
+    });
+
+    it("adds a file with addFile, which accepts a path, a buffer or a stream", async () => {
+      const targetPath = "generic/image1.jpg";
+      ok(await sab.storage.addFile({ bucketName, origPath: dataPath("image1.jpg"), targetPath }));
+      assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
+    });
+
+    it("adds a file in nested subdirectories", async () => {
+      const targetPath = "a/b/c/image1.jpg";
+      ok(
+        await sab.storage.addFileFromPath({
+          bucketName,
+          origPath: dataPath("image1.jpg"),
+          targetPath,
+        })
+      );
+      assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
+    });
+
+    it("overwrites an existing file", async () => {
+      const targetPath = "overwrite.txt";
+      ok(
+        await sab.storage.addFileFromBuffer({
+          bucketName,
+          buffer: Buffer.from("first"),
+          targetPath,
+        })
+      );
+      ok(
+        await sab.storage.addFileFromBuffer({
+          bucketName,
+          buffer: Buffer.from("second"),
+          targetPath,
+        })
+      );
+      const stream = ok(await sab.storage.getFileAsStream(bucketName, targetPath));
+      assert.equal((await streamToBuffer(stream)).toString(), "second");
+    });
+
+    it("uses the selected bucket if no bucket name is given", async () => {
+      const targetPath = "selected/image1.jpg";
+      sab.storage.setSelectedBucket(bucketName);
+      try {
+        ok(await sab.storage.addFileFromPath({ origPath: dataPath("image1.jpg"), targetPath }));
+      } finally {
+        sab.storage.setSelectedBucket(null);
+      }
+      assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
+    });
+
+    it("returns an error for a file that doesn't exist", async () => {
+      const r = await sab.storage.addFileFromPath({
+        bucketName,
+        origPath: dataPath("does-not-exist.jpg"),
+        targetPath: "does-not-exist.jpg",
+      });
+      assert.notEqual(r.error, null);
+      assert.equal(r.value, null);
+    });
+
+    it("returns an error for a bucket that doesn't exist", async () => {
+      const r = await sab.storage.addFileFromPath({
+        bucketName: `sab-does-not-exist-${Date.now()}`,
+        origPath: dataPath("image1.jpg"),
+        targetPath: "image1.jpg",
+      });
+      assert.notEqual(r.error, null);
+      assert.equal(r.value, null);
     });
   });
 }

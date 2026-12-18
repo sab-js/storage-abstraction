@@ -1293,7 +1293,7 @@ If the bucket can not be found an error will be returned: `No bucket ${bucketnam
 
 If the call succeeds the `value` key will hold the string "ok".
 
-If the file can not be found `value` will be: `No file ${filename} found in bucket ${bucketname}`.
+If the file can not be found `value` will be: `No file '${filename}' found in bucket '${bucketname}'`.
 
 <hr>
 

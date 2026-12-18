@@ -34,6 +34,10 @@ export type ConfigScenario = {
   ambientEnv?: Array<string>;
   // known problem: the tests of this scenario run as "todo", so they don't fail the run
   todo?: string;
+  // features the service (usually an emulator) doesn't support; the tests of a feature are
+  // skipped with the reason given here
+  // (publicBuckets: creating a public bucket, bucketIsPublic: checking if a bucket is public)
+  limitations?: { signedUrls?: string; publicBuckets?: string; bucketIsPublic?: string };
   // lazy, so that env vars are read when the scenario runs
   config: () => StorageAdapterConfig | string;
 };
@@ -109,6 +113,9 @@ function s3Emulator(provider: Provider): Array<ConfigScenario> {
       provider,
       target: "emulator",
       default: true,
+      limitations: {
+        publicBuckets: "S3Mock doesn't support public access blocks and bucket policies",
+      },
       config: () => ({
         provider,
         endpoint: s3Endpoint,
@@ -116,6 +123,9 @@ function s3Emulator(provider: Provider): Array<ConfigScenario> {
         accessKeyId: "test",
         secretAccessKey: "test",
         forcePathStyle: true,
+        // S3Mock returns the checksum of the whole file with a range request, which makes the
+        // S3 client refuse the response; only check checksums if the operation requires it
+        responseChecksumValidation: "WHEN_REQUIRED",
       }),
     },
   ];
@@ -196,6 +206,11 @@ const emulators: Array<ConfigScenario> = [
     provider: Provider.GS,
     target: "emulator",
     default: true,
+    limitations: {
+      signedUrls: "the emulator runs without credentials, so urls can't be signed",
+      publicBuckets: "fake-gcs-server doesn't support IAM policies",
+      bucketIsPublic: "fake-gcs-server doesn't support IAM policies",
+    },
     config: () => ({ provider: Provider.GS, apiEndpoint: gcsEndpoint, projectId: "test-project" }),
   },
 ];
