@@ -26,9 +26,13 @@ export type ConfigScenario = {
   target: "real" | "emulator" | "any";
   // the scenario that runs the full test suite for its provider; exactly one per provider and target
   default?: boolean;
-  // env vars the scenario needs; if one is missing the scenario is skipped, or fails if it
-  // is the default scenario
-  requires?: Array<string>;
+  // env vars the scenario needs: a list of names that are all needed, or a list of such lists
+  // of which one is enough (e.g. a connection string, or an account name and key). If they are
+  // missing the scenario is skipped, or fails in strict mode (see getScenarios.ts)
+  requires?: Array<string> | Array<Array<string>>;
+  // env var that must be "true" to run the scenario, for scenarios that need something that
+  // can't be checked with env vars (like being logged in); skipped otherwise, also in strict mode
+  optIn?: string;
   // credential env vars that the service SDKs read by themselves; these are removed from
   // process.env (see AMBIENT_ENV) and only set while this scenario runs
   ambientEnv?: Array<string>;
@@ -332,13 +336,17 @@ const services: Array<ConfigScenario> = [
     }),
   },
   {
+    // uses AZURE_STORAGE_CONNECTION_STRING if set, otherwise creates one from the account key,
+    // in the same format as the connection strings of the Azure portal
     id: "azure:connection-string",
     provider: Provider.AZURE,
     target: "real",
-    requires: ["AZURE_STORAGE_CONNECTION_STRING"],
+    requires: [["AZURE_STORAGE_CONNECTION_STRING"], azureAccount],
     config: () => ({
       provider: Provider.AZURE,
-      connectionString: env.AZURE_STORAGE_CONNECTION_STRING,
+      connectionString:
+        env.AZURE_STORAGE_CONNECTION_STRING ||
+        `DefaultEndpointsProtocol=https;AccountName=${env.AZURE_STORAGE_ACCOUNT_NAME};AccountKey=${env.AZURE_STORAGE_ACCOUNT_KEY};EndpointSuffix=core.windows.net`,
     }),
   },
   {
@@ -347,7 +355,7 @@ const services: Array<ConfigScenario> = [
     id: "azure:sas-token",
     provider: Provider.AZURE,
     target: "real",
-    requires: azureAccount,
+    requires: [["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_SAS_TOKEN"], azureAccount],
     config: () => ({
       provider: Provider.AZURE,
       accountName: env.AZURE_STORAGE_ACCOUNT_NAME,
@@ -361,7 +369,8 @@ const services: Array<ConfigScenario> = [
     id: "azure:passwordless",
     provider: Provider.AZURE,
     target: "real",
-    requires: ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_TEST_PASSWORDLESS"],
+    requires: ["AZURE_STORAGE_ACCOUNT_NAME"],
+    optIn: "AZURE_TEST_PASSWORDLESS",
     ambientEnv: [
       "AZURE_CLIENT_ID",
       "AZURE_TENANT_ID",

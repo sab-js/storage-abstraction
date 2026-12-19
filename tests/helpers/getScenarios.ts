@@ -15,6 +15,13 @@
 // - getExtraScenarios(): for tests/api/configScenarios.test.ts; the other scenarios (the other
 //   ways to log in) of the selected providers, or the ones that are explicitly selected by id.
 //   Default scenarios are left out, the functional tests already run them.
+//
+// A scenario needs the env vars in its `requires` (the credentials):
+// - loose mode (default): a scenario whose env vars are missing is skipped, so you can run the
+//   tests with the credentials you have; the skip message lists the missing env vars
+// - strict mode (TEST_STRICT=true, used in CI): a selected scenario whose env vars are missing
+//   fails, so a missing or misspelled secret doesn't go unnoticed
+// A scenario with `optIn` only runs if that env var is "true", in both modes.
 
 import assert from "node:assert/strict";
 import { before } from "node:test";
@@ -87,19 +94,35 @@ export function getExtraScenarios(): Array<ConfigScenario> {
   );
 }
 
-function missingEnv(scenario: ConfigScenario): Array<string> {
-  return (scenario.requires ?? []).filter((key) => !env[key]);
+const strict = env.TEST_STRICT === "true";
+
+// null if the env vars of the scenario are set, otherwise a description of what is missing,
+// e.g. "AZURE_STORAGE_CONNECTION_STRING, or AZURE_STORAGE_ACCOUNT_NAME and AZURE_STORAGE_ACCOUNT_KEY"
+function missingEnv(scenario: ConfigScenario): string | null {
+  const requires = scenario.requires ?? [];
+  // a list of names, or a list of lists of which one is enough
+  const alternatives = (
+    requires.length > 0 && Array.isArray(requires[0]) ? requires : [requires]
+  ) as Array<Array<string>>;
+  const missing = alternatives.map((keys) => keys.filter((key) => !env[key]));
+  if (missing.some((keys) => keys.length === 0)) {
+    return null;
+  }
+  return missing.map((keys) => keys.join(" and ")).join(", or ");
 }
 
 /**
- * Options for the describe() of a scenario: a scenario that misses env vars is skipped, unless
- * it is the default scenario of its provider; then it fails so that a missing secret in CI
- * doesn't go unnoticed.
+ * Options for the describe() of a scenario: in loose mode a scenario whose env vars are
+ * missing is skipped, in strict mode it fails (in useScenario); a scenario with `optIn` is
+ * skipped unless its env var is "true".
  */
 export function scenarioOptions(scenario: ConfigScenario): { skip?: string; todo?: string } {
+  if (typeof scenario.optIn !== "undefined" && env[scenario.optIn] !== "true") {
+    return { skip: `opt-in, set ${scenario.optIn}=true to run it` };
+  }
   const missing = missingEnv(scenario);
-  if (missing.length > 0 && !scenario.default) {
-    return { skip: `missing env vars: ${missing.join(", ")}` };
+  if (missing !== null && !strict) {
+    return { skip: `missing env vars: ${missing}` };
   }
   return scenario.todo ? { todo: scenario.todo } : {};
 }
@@ -112,9 +135,10 @@ export function scenarioOptions(scenario: ConfigScenario): { skip?: string; todo
 export function useScenario(scenario: ConfigScenario): { readonly storage: Storage } {
   let storage: Storage | null = null;
   before(() => {
+    // only in strict mode, in loose mode scenarioOptions() skips the scenario
     const missing = missingEnv(scenario);
-    if (missing.length > 0) {
-      throw new Error(`scenario "${scenario.id}" needs these env vars: ${missing.join(", ")}`);
+    if (missing !== null) {
+      throw new Error(`scenario "${scenario.id}" needs these env vars: ${missing}`);
     }
     applyAmbientEnv(scenario);
     storage = new Storage(scenario.config());
