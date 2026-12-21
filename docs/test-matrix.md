@@ -44,14 +44,14 @@ Every way to log in is a scenario in `tests/helpers/scenarios.ts`, with an id li
 
 `TEST_PROVIDERS` accepts provider ids and scenario ids; `TEST_PROVIDERS=azure:sas-token` runs all tests with that scenario. In the workflow `test-real-services.yml` use the `scenarios` input for this. A scenario whose env vars are missing is skipped (loose mode, the default), or fails with `TEST_STRICT=true` (strict mode, used in CI).
 
-| Provider  | Emulator scenarios                            | Real service scenarios                                      |
-| --------- | --------------------------------------------- | ----------------------------------------------------------- |
-| `local`   | **default**                                   | **default**                                                 |
-| S3 family | **default**                                   | **default**                                                 |
-| `minio`   | **default**                                   | **default**                                                 |
-| `b2`      | none                                          | **default**                                                 |
-| `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, passwordless |
-| `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client                 |
+| Provider  | Emulator scenarios                            | Real service scenarios                                                                  |
+| --------- | --------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `local`   | **default**                                   | **default**                                                                             |
+| S3 family | **default**                                   | **default**                                                                             |
+| `minio`   | **default**                                   | **default**                                                                             |
+| `b2`      | none                                          | **default**                                                                             |
+| `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, client-secret, federated-token, az-login |
+| `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client                                             |
 
 Default scenarios in bold; the S3 family is `aws`, `s3`, `b2-s3`, `r2`, `cubbit` and `minio-s3`.
 

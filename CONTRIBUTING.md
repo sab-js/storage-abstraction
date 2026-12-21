@@ -202,11 +202,11 @@ In GitHub Actions these tests run every week, and you can start them manually fr
 
 ### Config scenarios
 
-Some services offer more than one way to log in: Azure with an account key, a SAS token, a connection string or passwordless, and Google Cloud with Application Default Credentials, a key file, a credentials object or your own auth client. Each of these is a config scenario in [scenarios.ts](tests/helpers/scenarios.ts), with an id like `azure:sas-token`.
+Some services offer more than one way to log in: Azure with an account key, a SAS token, a connection string, a client secret, a federated token or `az login`, and Google Cloud with Application Default Credentials, a key file, a credentials object or your own auth client. Each of these is a config scenario in [scenarios.ts](tests/helpers/scenarios.ts), with an id like `azure:sas-token`.
 
 The functional tests run the default scenario of every provider, and [configScenarios.test.ts](tests/api/configScenarios.test.ts) runs a short test for the other scenarios. The tests only run the scenarios for the credentials you have: a scenario whose environment variables are missing is skipped, and the skip message lists the missing variables. In CI the tests run in strict mode instead, with `TEST_STRICT=true`: a scenario whose environment variables are missing fails, so a missing or misspelled secret doesn't go unnoticed.
 
-The scenario `azure:passwordless` is opt-in: it only runs if `AZURE_TEST_PASSWORDLESS` is `true`, because whether you are logged in with `az login` can't be checked with environment variables.
+The scenario `azure:az-login` uses the account you're logged in with through `az login`. Whether you are logged in can't be checked with environment variables, so this scenario is only included if you set `AZURE_CLI_LOGGED_IN` to `true`. The scenarios `azure:client-secret`, `azure:federated-token` and `azure:az-login` log in with Microsoft Entra ID; the identity needs a data role on the storage account, like Storage Blob Data Contributor.
 
 `TEST_PROVIDERS` also accepts scenario ids. This runs all tests with the SAS token scenario:
 

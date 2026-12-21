@@ -30,9 +30,6 @@ export type ConfigScenario = {
   // of which one is enough (e.g. a connection string, or an account name and key). If they are
   // missing the scenario is skipped, or fails in strict mode (see getScenarios.ts)
   requires?: Array<string> | Array<Array<string>>;
-  // env var that must be "true" to run the scenario, for scenarios that need something that
-  // can't be checked with env vars (like being logged in); skipped otherwise, also in strict mode
-  optIn?: string;
   // credential env vars that the service SDKs read by themselves; these are removed from
   // process.env (see AMBIENT_ENV) and only set while this scenario runs
   ambientEnv?: Array<string>;
@@ -270,6 +267,19 @@ function aws(provider: Provider.AWS | Provider.S3): Array<ConfigScenario> {
 }
 
 const azureAccount = ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_ACCOUNT_KEY"];
+// the account name, followed by the env vars of the way to log in
+const azureClientSecret = [
+  "AZURE_STORAGE_ACCOUNT_NAME",
+  "AZURE_TENANT_ID",
+  "AZURE_CLIENT_ID",
+  "AZURE_CLIENT_SECRET",
+];
+const azureFederatedToken = [
+  "AZURE_STORAGE_ACCOUNT_NAME",
+  "AZURE_TENANT_ID",
+  "AZURE_CLIENT_ID",
+  "AZURE_FEDERATED_TOKEN_FILE",
+];
 
 const services: Array<ConfigScenario> = [
   ...aws(Provider.AWS),
@@ -362,28 +372,27 @@ const services: Array<ConfigScenario> = [
       sasToken: azureSasToken(),
     }),
   },
+  // Microsoft Entra ID: the config only has the account name and the adapter logs in with
+  // DefaultAzureCredential, which tries several ways to log in. Each scenario below only gets
+  // the env vars of its own way to log in (ambientEnv), so DefaultAzureCredential uses that one.
+  // The identity needs a data role on the storage account, like Storage Blob Data Contributor.
   {
-    // Microsoft Entra ID through DefaultAzureCredential: `az login` locally, `azure/login` in
-    // CI, or the AZURE_CLIENT_ID/AZURE_TENANT_ID/AZURE_CLIENT_SECRET env vars. Opt-in, because
-    // whether you are logged in can't be detected from the env vars alone.
-    id: "azure:passwordless",
+    // a service principal with a client secret
+    id: "azure:client-secret",
     provider: Provider.AZURE,
     target: "real",
-    requires: ["AZURE_STORAGE_ACCOUNT_NAME"],
-    optIn: "AZURE_TEST_PASSWORDLESS",
-    ambientEnv: [
-      "AZURE_CLIENT_ID",
-      "AZURE_TENANT_ID",
-      "AZURE_CLIENT_SECRET",
-      "AZURE_CLIENT_CERTIFICATE_PATH",
-      "AZURE_FEDERATED_TOKEN_FILE",
-      "AZURE_USERNAME",
-      "AZURE_PASSWORD",
-    ],
-    config: () => ({
-      provider: Provider.AZURE,
-      accountName: env.AZURE_STORAGE_ACCOUNT_NAME,
-    }),
+    requires: azureClientSecret,
+    ambientEnv: azureClientSecret.slice(1),
+    config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
+  },
+  {
+    // workload identity federation, e.g. in Kubernetes with Azure Workload Identity
+    id: "azure:federated-token",
+    provider: Provider.AZURE,
+    target: "real",
+    requires: azureFederatedToken,
+    ambientEnv: azureFederatedToken.slice(1),
+    config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
   },
   // Google Cloud Storage
   {
@@ -448,7 +457,24 @@ const services: Array<ConfigScenario> = [
   },
 ];
 
-export const scenarios: Array<ConfigScenario> = [...local, ...emulators, ...services];
+// The account you're logged in with through the Azure CLI (`az login`). Whether you are logged
+// in can't be detected from env vars, so this scenario is only part of the scenarios if
+// AZURE_CLI_LOGGED_IN is "true". It gets no ambient env vars, so DefaultAzureCredential can only
+// use the Azure CLI.
+const azureCliLogin: ConfigScenario = {
+  id: "azure:az-login",
+  provider: Provider.AZURE,
+  target: "real",
+  requires: ["AZURE_STORAGE_ACCOUNT_NAME"],
+  config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
+};
+
+export const scenarios: Array<ConfigScenario> = [
+  ...local,
+  ...emulators,
+  ...services,
+  ...(env.AZURE_CLI_LOGGED_IN === "true" ? [azureCliLogin] : []),
+];
 
 // AZURE_STORAGE_SAS_TOKEN if set, otherwise a token created from the account key
 function azureSasToken(): string {

@@ -6,7 +6,7 @@
 - config urls: a connection string (`connectionString`) and a SAS token (`sasToken`, URL encoded because it contains `&`) can be passed in the query string
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
 - requires Node.js 22 or newer (`engines` field)
-- README: the examples use `provider` instead of `type`, corrected the name of the config interface (`AdapterConfigAzureBlob`)
+- README: the examples use `provider` instead of `type`, corrected the name of the config interface (`AdapterConfigAzureBlob`); explains all ways to log in passwordless and the data role the identity needs
 
 # 3.0.6
 

@@ -84,7 +84,7 @@ const s = new Storage({
   accountName: "your-account-name",
   accountKey: "your-account-key",
   bucketName: "the-buck",
-  maxTries: 3
+  maxTries: 3,
 });
 
 const s = new Storage({
@@ -92,12 +92,13 @@ const s = new Storage({
   accountName: "your-account-name",
   sasToken: "your-sas-token",
   blobDomain: "your-blob-domain", // Defaults to blob.core.windows.net
-  bucketName: "the-buck"
+  bucketName: "the-buck",
 });
 
 const s = new Storage({
   provider: Provider.AZURE,
-  connectionString: "DefaultEndpointsProtocol=http;AccountName=test;AccountKey=test;BlobEndpoint=http://127.0.0.1:10000/test"
+  connectionString:
+    "DefaultEndpointsProtocol=http;AccountName=test;AccountKey=test;BlobEndpoint=http://127.0.0.1:10000/test",
 });
 ```
 
@@ -113,14 +114,28 @@ For more information about configuration urls please read [this](https://github.
 
 ## Login to Microsoft Azure Blob Storage
 
-There are multiple ways to login to Azure Blob Storage. Microsoft recommends to use passwordless (Microsoft Entra) authorization, for this you need to provide a value for `accountName` which is the name of your storage account. Then you can either login using the Azure CLI command `az login` or by setting the following environment variables:
+There are multiple ways to login to Azure Blob Storage. Microsoft recommends to use passwordless (Microsoft Entra) authorization, for this you only need to provide a value for `accountName` which is the name of your storage account. The adapter then logs in with `DefaultAzureCredential` from `@azure/identity`, which tries these ways to log in, among others:
 
-```shell
-AZURE_TENANT_ID
-AZURE_CLIENT_ID
-AZURE_CLIENT_SECRET
+- a service principal, with these environment variables:
 
-```
+  ```shell
+  AZURE_TENANT_ID
+  AZURE_CLIENT_ID
+  AZURE_CLIENT_SECRET
+  ```
+
+- workload identity federation, for instance in Kubernetes with Azure Workload Identity, with these environment variables (in a pod they are set for you):
+
+  ```shell
+  AZURE_TENANT_ID
+  AZURE_CLIENT_ID
+  AZURE_FEDERATED_TOKEN_FILE
+  ```
+
+- a managed identity, if your code runs on Azure
+- the account you're logged in with through the Azure CLI command `az login`
+
+The identity needs a data role on the storage account, like Storage Blob Data Contributor. Management roles like Owner or Contributor don't give access to the blobs.
 
 You can find these values in the Azure Portal, see the [documentation](https://learn.microsoft.com/en-us/azure/developer/javascript/sdk/authentication/local-development-environment-developer-account?tabs=azure-portal%2Csign-in-azure-powershell) on Microsoft website.
 
@@ -138,7 +153,7 @@ This does not mean that the file hasn't been uploaded, it simply means that no p
 
 ## Azurite
 
-You can your code with Azurite. I would recommend using the commandline version. The VS Code plugin versions has some flaws in my experience. 
+You can your code with Azurite. I would recommend using the commandline version. The VS Code plugin versions has some flaws in my experience.
 
 ```typescript
 // connect to Azurite using the builtin account
@@ -146,10 +161,12 @@ const config = {
   provider: Provider.AZURE,
   bucketName: "test",
   accountName: "devstoreaccount1",
-  accountKey: "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",
+  accountKey:
+    "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",
   blobDomain: "127.0.0.1:10000",
-}
+};
 ```
+
 > [!NOTE]
 > Azurite does not support passwordless login
 
