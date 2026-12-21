@@ -28,10 +28,9 @@ export type ConfigScenario = {
   target: "real" | "emulator" | "any";
   // the scenario that runs the full test suite for its provider; exactly one per provider and target
   default?: boolean;
-  // env vars the scenario needs: a list of names that are all needed, or a list of such lists
-  // of which one is enough (e.g. a connection string, or an account name and key). If they are
-  // missing the scenario is skipped, or fails in strict mode (see getScenarios.ts)
-  requires?: Array<string> | Array<Array<string>>;
+  // env vars the scenario needs; if one is missing the scenario is skipped, or fails in strict
+  // mode (see getScenarios.ts)
+  requires?: Array<string>;
   // credential env vars that the service SDKs read by themselves; these are removed from
   // process.env (see AMBIENT_ENV) and only set while this scenario runs
   ambientEnv?: Array<string>;
@@ -365,30 +364,26 @@ const services: Array<ConfigScenario> = [
     }),
   },
   {
-    // uses AZURE_STORAGE_CONNECTION_STRING if set, otherwise creates one from the account key,
-    // in the same format as the connection strings of the Azure portal
     id: "azure:connection-string",
     provider: Provider.AZURE,
     target: "real",
-    requires: [["AZURE_STORAGE_CONNECTION_STRING"], azureAccount],
+    requires: ["AZURE_STORAGE_CONNECTION_STRING"],
     config: () => ({
       provider: Provider.AZURE,
-      connectionString:
-        env.AZURE_STORAGE_CONNECTION_STRING ||
-        `DefaultEndpointsProtocol=https;AccountName=${env.AZURE_STORAGE_ACCOUNT_NAME};AccountKey=${env.AZURE_STORAGE_ACCOUNT_KEY};EndpointSuffix=core.windows.net`,
+      connectionString: env.AZURE_STORAGE_CONNECTION_STRING,
     }),
   },
   {
-    // uses AZURE_STORAGE_SAS_TOKEN if set, otherwise creates a short-lived token from the
-    // account key, so the scenario doesn't break when a stored token expires
+    // an account SAS token for the blob service; the tests create and delete containers, so it
+    // needs the resource types service, container and object, and all permissions
     id: "azure:sas-token",
     provider: Provider.AZURE,
     target: "real",
-    requires: [["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_SAS_TOKEN"], azureAccount],
+    requires: ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_SAS_TOKEN"],
     config: () => ({
       provider: Provider.AZURE,
       accountName: env.AZURE_STORAGE_ACCOUNT_NAME,
-      sasToken: azureSasToken(),
+      sasToken: env.AZURE_STORAGE_SAS_TOKEN,
     }),
   },
   // Microsoft Entra ID: the config only has the account name and the adapter logs in with
@@ -497,18 +492,7 @@ export const scenarios: Array<ConfigScenario> = [
   ...(env.AZURE_CLI_LOGGED_IN === "true" ? [azureCliLogin] : []),
 ];
 
-// AZURE_STORAGE_SAS_TOKEN if set, otherwise a token created from the account key
-function azureSasToken(): string {
-  return (
-    env.AZURE_STORAGE_SAS_TOKEN ||
-    createAzureSasToken(
-      env.AZURE_STORAGE_ACCOUNT_NAME as string,
-      env.AZURE_STORAGE_ACCOUNT_KEY as string
-    )
-  );
-}
-
-// Account SAS token for the blob service, valid for one hour
+// Account SAS token for the blob service, valid for one hour; used for Azurite
 function createAzureSasToken(accountName: string, accountKey: string): string {
   return generateAccountSASQueryParameters(
     {

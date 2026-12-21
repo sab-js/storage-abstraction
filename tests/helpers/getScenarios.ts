@@ -99,26 +99,10 @@ export function getExtraScenarios(): Array<ConfigScenario> {
 
 const strict = env.TEST_STRICT === "true";
 
-// null if the env vars of the scenario are set, otherwise a description of what is missing,
-// e.g. "AZURE_STORAGE_CONNECTION_STRING, or AZURE_STORAGE_ACCOUNT_NAME and AZURE_STORAGE_ACCOUNT_KEY"
+// null if the env vars of the scenario are set, otherwise the names of the missing env vars
 function missingEnv(scenario: ConfigScenario): string | null {
-  const missing = alternatives(scenario.requires ?? []).map((keys) =>
-    keys.filter((key) => !env[key])
-  );
-  if (missing.some((keys) => keys.length === 0)) {
-    return null;
-  }
-  return missing.map((keys) => keys.join(" and ")).join(", or ");
-}
-
-// `requires` is a list of env var names, or a list of such lists of which one is enough; this
-// returns the latter form
-function alternatives(keys: Array<string> | Array<Array<string>>): Array<Array<string>> {
-  if (keys.length === 0) {
-    // no requirements: one alternative without env vars, which is always complete
-    return [[]];
-  }
-  return (Array.isArray(keys[0]) ? keys : [keys]) as Array<Array<string>>;
+  const missing = (scenario.requires ?? []).filter((key) => !env[key]);
+  return missing.length === 0 ? null : missing.join(", ");
 }
 
 /**

@@ -79,9 +79,10 @@ jobs:
       # Azure Blob Storage
       AZURE_STORAGE_ACCOUNT_NAME: ${{ secrets.AZURE_STORAGE_ACCOUNT_NAME }}
       AZURE_STORAGE_ACCOUNT_KEY: ${{ secrets.AZURE_STORAGE_ACCOUNT_KEY }}
-      # optional: without this secret azure:connection-string creates a connection string from
-      # the account key, like azure:sas-token creates its own token
+      # used by azure:connection-string and azure:sas-token; a SAS token expires, renew the
+      # secret before it does
       AZURE_STORAGE_CONNECTION_STRING: ${{ secrets.AZURE_STORAGE_CONNECTION_STRING }}
+      AZURE_STORAGE_SAS_TOKEN: ${{ secrets.AZURE_STORAGE_SAS_TOKEN }}
 
       # Backblaze B2, native API
       B2_APPLICATION_KEY_ID: ${{ secrets.B2_APPLICATION_KEY_ID }}
