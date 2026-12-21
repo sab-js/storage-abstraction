@@ -137,6 +137,9 @@ There are multiple ways to login to Azure Blob Storage. Microsoft recommends to 
 
 The identity needs a data role on the storage account, like Storage Blob Data Contributor. Management roles like Owner or Contributor don't give access to the blobs.
 
+> [!NOTE]
+> `DefaultAzureCredential` uses the first way to log in that is available. On a development machine where you are logged in with `az login`, it may use your own account if the way to log in you intended isn't available, for instance because an environment variable is missing or misspelled.
+
 You can find these values in the Azure Portal, see the [documentation](https://learn.microsoft.com/en-us/azure/developer/javascript/sdk/authentication/local-development-environment-developer-account?tabs=azure-portal%2Csign-in-azure-powershell) on Microsoft website.
 
 Alternately you can login by:

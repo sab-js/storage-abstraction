@@ -115,7 +115,8 @@ function missingEnv(scenario: ConfigScenario): string | null {
 // returns the latter form
 function alternatives(keys: Array<string> | Array<Array<string>>): Array<Array<string>> {
   if (keys.length === 0) {
-    return [];
+    // no requirements: one alternative without env vars, which is always complete
+    return [[]];
   }
   return (Array.isArray(keys[0]) ? keys : [keys]) as Array<Array<string>>;
 }
@@ -146,6 +147,7 @@ export function useScenario(scenario: ConfigScenario): { readonly storage: Stora
       throw new Error(`scenario "${scenario.id}" needs these env vars: ${missing}`);
     }
     applyAmbientEnv(scenario);
+    applyScenarioEnv(scenario);
     storage = new Storage(scenario.config());
     assert.equal(storage.configError, null);
   });
@@ -180,4 +182,24 @@ function applyAmbientEnv(scenario?: ConfigScenario) {
       delete process.env[key];
     }
   }
+}
+
+// the env vars that the current scenario has set with scenarioEnv
+let scenarioEnvKeys: Array<string> = [];
+
+// sets the scenarioEnv of the scenario, after restoring the values that the previous scenario
+// changed
+function applyScenarioEnv(scenario: ConfigScenario) {
+  for (const key of scenarioEnvKeys) {
+    if (typeof env[key] === "undefined") {
+      delete process.env[key];
+    } else {
+      process.env[key] = env[key];
+    }
+  }
+  const values = scenario.scenarioEnv?.() ?? {};
+  for (const [key, value] of Object.entries(values)) {
+    process.env[key] = value;
+  }
+  scenarioEnvKeys = Object.keys(values);
 }

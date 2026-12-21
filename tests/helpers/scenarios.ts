@@ -6,6 +6,8 @@
 // Which scenarios run is decided in getScenarios.ts; see there for TEST_PROVIDERS.
 
 import fs from "fs";
+import os from "os";
+import path from "path";
 import dotenv from "dotenv";
 import { JWT } from "google-auth-library";
 import {
@@ -33,6 +35,8 @@ export type ConfigScenario = {
   // credential env vars that the service SDKs read by themselves; these are removed from
   // process.env (see AMBIENT_ENV) and only set while this scenario runs
   ambientEnv?: Array<string>;
+  // env vars that are set while this scenario runs; the original values are restored afterwards
+  scenarioEnv?: () => { [key: string]: string };
   // known problem: the tests of this scenario run as "todo", so they don't fail the run
   todo?: string;
   // features the service (usually an emulator) doesn't support; the tests of a feature are
@@ -267,6 +271,21 @@ function aws(provider: Provider.AWS | Provider.S3): Array<ConfigScenario> {
 }
 
 const azureAccount = ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_ACCOUNT_KEY"];
+// DefaultAzureCredential falls back to the Azure CLI and the Azure Developer CLI if the configured
+// way to log in isn't available, so if you are logged in with `az login` a scenario could pass
+// with your own account. The scenarios that log in another way get an empty config directory for
+// both CLIs (official env vars of these CLIs), so the CLIs aren't logged in during those
+// scenarios. The directory is created once and removed when the tests are done.
+let emptyCliConfigDir: string | null = null;
+function emptyCliConfig(): { [key: string]: string } {
+  if (emptyCliConfigDir === null) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sab-empty-cli-config-"));
+    process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }));
+    emptyCliConfigDir = dir;
+  }
+  return { AZURE_CONFIG_DIR: emptyCliConfigDir, AZD_CONFIG_DIR: emptyCliConfigDir };
+}
+
 // the account name, followed by the env vars of the way to log in
 const azureClientSecret = [
   "AZURE_STORAGE_ACCOUNT_NAME",
@@ -383,6 +402,7 @@ const services: Array<ConfigScenario> = [
     target: "real",
     requires: azureClientSecret,
     ambientEnv: azureClientSecret.slice(1),
+    scenarioEnv: emptyCliConfig,
     config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
   },
   {
@@ -392,6 +412,7 @@ const services: Array<ConfigScenario> = [
     target: "real",
     requires: azureFederatedToken,
     ambientEnv: azureFederatedToken.slice(1),
+    scenarioEnv: emptyCliConfig,
     config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
   },
   // Google Cloud Storage
