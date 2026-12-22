@@ -220,6 +220,14 @@ The SAS token scenario reads the token from `AZURE_STORAGE_SAS_TOKEN`. To create
 export AZURE_STORAGE_SAS_TOKEN=$(npm run -s set-azure-sas-token)
 ```
 
+Pass a number of days to create a token that lasts longer. The real-services workflow reads the token from the secret `AZURE_STORAGE_SAS_TOKEN` of the `real-services` environment, so it needs a token that is valid until the next time you renew it, for example 90 days:
+
+```sh
+npm run -s set-azure-sas-token -- 90 | gh secret set AZURE_STORAGE_SAS_TOKEN --env real-services
+```
+
+A token signed with the account key can only be revoked by rotating the account key, so use a storage account that is only used for testing.
+
 ### Unit tests
 
 The parsing of config URLs and the handling of Google Cloud credentials are tested without network, see the folder [tests/unit](tests/unit). These tests run together with the other tests, but you can also run them on their own:
