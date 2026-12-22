@@ -50,7 +50,7 @@ Every way to log in is a scenario in `tests/helpers/scenarios.ts`, with an id li
 | S3 family | **default**                                   | **default**                                                                             |
 | `minio`   | **default**                                   | **default**                                                                             |
 | `b2`      | none                                          | **default**                                                                             |
-| `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, client-secret, federated-token, az-login |
+| `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, entra-id |
 | `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client                                             |
 
 Default scenarios in bold; the S3 family is `aws`, `s3`, `b2-s3`, `r2`, `cubbit` and `minio-s3`.

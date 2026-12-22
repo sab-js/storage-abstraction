@@ -202,11 +202,17 @@ In GitHub Actions these tests run every week, and you can start them manually fr
 
 ### Config scenarios
 
-Some services offer more than one way to log in: Azure with an account key, a SAS token, a connection string, a client secret, a federated token or `az login`, and Google Cloud with Application Default Credentials, a key file, a credentials object or your own auth client. Each of these is a config scenario in [scenarios.ts](tests/helpers/scenarios.ts), with an id like `azure:sas-token`.
+Some services offer more than one way to log in: Azure with an account key, a SAS token, a connection string or Microsoft Entra ID, and Google Cloud with Application Default Credentials, a key file, a credentials object or your own auth client. Each of these is a config scenario in [scenarios.ts](tests/helpers/scenarios.ts), with an id like `azure:sas-token`.
 
 The functional tests run the default scenario of every provider, and [configScenarios.test.ts](tests/api/configScenarios.test.ts) runs a short test for the other scenarios. The tests only run the scenarios for the credentials you have: a scenario whose environment variables are missing is skipped, and the skip message lists the missing variables. In CI the tests run in strict mode instead, with `TEST_STRICT=true`: a scenario whose environment variables are missing fails, so a missing or misspelled secret doesn't go unnoticed.
 
-The scenario `azure:az-login` uses the account you're logged in with through `az login`. Whether you are logged in can't be checked with environment variables, so this scenario is skipped unless you set `AZURE_CLI_LOGGED_IN` to `true`. The scenarios `azure:client-secret`, `azure:federated-token` and `azure:az-login` log in with Microsoft Entra ID; the identity needs a data role on the storage account, like Storage Blob Data Contributor. `azure:client-secret` and `azure:federated-token` run with an empty configuration directory for the Azure CLI and the Azure Developer CLI, so they can't pass with the account of your own `az login`.
+The scenario `azure:entra-id` logs in with Microsoft Entra ID: the config only has the account name, and the adapter logs in with `DefaultAzureCredential` from `@azure/identity`. The adapter code is the same for every way to log in, so the scenario accepts any of these, set in `.env` or your shell (see [.env.default](.env.default)):
+
+1. a client secret: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET`;
+2. a federated token: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_FEDERATED_TOKEN_FILE` with the path to a file that contains the token;
+3. the account you're logged in with through `az login`. Whether you are logged in can't be checked with environment variables, so set `AZURE_CLI_LOGGED_IN` to `true` after logging in.
+
+If you set up more than one, `DefaultAzureCredential` uses the first one in this order. If that one fails, for instance because the client secret is wrong, the scenario fails; it doesn't fall back to the next one. The identity needs a data role on the storage account, like Storage Blob Data Contributor. In CI the scenario logs in with a client secret, from the secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` and `AZURE_CLIENT_SECRET` of the `real-services` environment.
 
 `TEST_PROVIDERS` also accepts scenario ids. This runs all tests with the SAS token scenario:
 

@@ -9,7 +9,7 @@ import fs from "fs";
 import dotenv from "dotenv";
 import { JWT } from "google-auth-library";
 import { StorageAdapterConfig, Provider } from "../../src/types/general";
-import { createAzureSasToken, emptyCliConfig } from "./azure_utils";
+import { createAzureSasToken } from "./azure_utils";
 
 export type ConfigScenario = {
   // "<provider>" if a provider has one scenario, otherwise "<provider>:<method>", e.g.
@@ -23,11 +23,12 @@ export type ConfigScenario = {
   // env vars the scenario needs; if one is missing the scenario is skipped, or fails in strict
   // mode (see getScenarios.ts)
   requires?: Array<string>;
+  // for requirements that `requires` can't express, like "one of these sets of env vars":
+  // returns null if they are met, otherwise a description of what is missing
+  checkEnv?: () => string | null;
   // credential env vars that the service SDKs read by themselves; these are removed from
   // process.env (see AMBIENT_ENV) and only set while this scenario runs
   ambientEnv?: Array<string>;
-  // env vars that are set while this scenario runs; the original values are restored afterwards
-  scenarioEnv?: () => { [key: string]: string };
   // known problem: the tests of this scenario run as "todo", so they don't fail the run
   todo?: string;
   // features the service (usually an emulator) doesn't support; the tests of a feature are
@@ -263,19 +264,26 @@ function aws(provider: Provider.AWS | Provider.S3): Array<ConfigScenario> {
 
 const azureAccount = ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_ACCOUNT_KEY"];
 
-// the account name, followed by the env vars of the way to log in
-const azureClientSecret = [
-  "AZURE_STORAGE_ACCOUNT_NAME",
+// The ways azure:entra-id can log in with DefaultAzureCredential; the env vars of the first two
+// are read by the Azure SDK itself, see AMBIENT_ENV.
+const azureEntraIdEnv = [
   "AZURE_TENANT_ID",
   "AZURE_CLIENT_ID",
   "AZURE_CLIENT_SECRET",
-];
-const azureFederatedToken = [
-  "AZURE_STORAGE_ACCOUNT_NAME",
-  "AZURE_TENANT_ID",
-  "AZURE_CLIENT_ID",
   "AZURE_FEDERATED_TOKEN_FILE",
 ];
+function azureEntraIdLogin(): string | null {
+  const clientSecret = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET"];
+  const federatedToken = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_FEDERATED_TOKEN_FILE"];
+  if (clientSecret.every((key) => env[key]) || federatedToken.every((key) => env[key])) {
+    return null;
+  }
+  // whether you are logged in with `az login` can't be checked with env vars
+  if (env.AZURE_CLI_LOGGED_IN === "true") {
+    return null;
+  }
+  return `a way to log in with Microsoft Entra ID: ${clientSecret.join(" + ")}, or ${federatedToken.join(" + ")}, or AZURE_CLI_LOGGED_IN=true after \`az login\``;
+}
 
 const services: Array<ConfigScenario> = [
   ...aws(Provider.AWS),
@@ -364,39 +372,18 @@ const services: Array<ConfigScenario> = [
       sasToken: env.AZURE_STORAGE_SAS_TOKEN,
     }),
   },
-  // Microsoft Entra ID: the config only has the account name and the adapter logs in with
-  // DefaultAzureCredential, which tries several ways to log in. Each scenario below only gets
-  // the env vars of its own way to log in (ambientEnv), so DefaultAzureCredential uses that one.
-  // The identity needs a data role on the storage account, like Storage Blob Data Contributor.
   {
-    // a service principal with a client secret
-    id: "azure:client-secret",
-    provider: Provider.AZURE,
-    target: "real",
-    requires: azureClientSecret,
-    ambientEnv: azureClientSecret.slice(1),
-    scenarioEnv: emptyCliConfig,
-    config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
-  },
-  {
-    // workload identity federation, e.g. in Kubernetes with Azure Workload Identity
-    id: "azure:federated-token",
-    provider: Provider.AZURE,
-    target: "real",
-    requires: azureFederatedToken,
-    ambientEnv: azureFederatedToken.slice(1),
-    scenarioEnv: emptyCliConfig,
-    config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
-  },
-  {
-    // The account you're logged in with through the Azure CLI (`az login`); skipped unless
-    // AZURE_CLI_LOGGED_IN is "true", see scenarioOptions() in getScenarios.ts. It has no
-    // ambientEnv and no scenarioEnv on purpose: without the env vars of the other ways to log in
-    // and with the normal CLI config directory, DefaultAzureCredential can only use the Azure CLI.
-    id: "azure:az-login",
+    // Microsoft Entra ID: the config only has the account name and the adapter logs in with
+    // DefaultAzureCredential. Which way to log in it uses doesn't matter for the adapter, so
+    // this scenario accepts all three that DefaultAzureCredential tries, in this order:
+    // a client secret, a federated token file, the account of `az login` (see azureEntraIdLogin).
+    // The identity needs a data role on the storage account, like Storage Blob Data Contributor.
+    id: "azure:entra-id",
     provider: Provider.AZURE,
     target: "real",
     requires: ["AZURE_STORAGE_ACCOUNT_NAME"],
+    checkEnv: azureEntraIdLogin,
+    ambientEnv: azureEntraIdEnv,
     config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
   },
   // Google Cloud Storage

@@ -21,8 +21,8 @@
 //   tests with the credentials you have; the skip message lists the missing env vars
 // - strict mode (TEST_STRICT=true, used in CI): a selected scenario whose env vars are missing
 //   fails, so a missing or misspelled secret doesn't go unnoticed
-// The scenario azure:az-login is skipped unless AZURE_CLI_LOGGED_IN is "true", also in strict
-// mode, because whether you are logged in with `az login` can't be checked with env vars.
+// A scenario can also have a `checkEnv` function for requirements that `requires` can't express;
+// azure:entra-id uses it to accept any of three ways to log in.
 
 import assert from "node:assert/strict";
 import { before } from "node:test";
@@ -96,11 +96,14 @@ export function getExtraScenarios(): Array<ConfigScenario> {
 }
 
 const strict = env.TEST_STRICT === "true";
-const azCliLoggedIn = env.AZURE_CLI_LOGGED_IN === "true";
 
-// null if the env vars of the scenario are set, otherwise the names of the missing env vars
+// null if the env vars of the scenario are set, otherwise a description of what is missing
 function missingEnv(scenario: ConfigScenario): string | null {
   const missing = (scenario.requires ?? []).filter((key) => !env[key]);
+  const check = scenario.checkEnv?.() ?? null;
+  if (check !== null) {
+    missing.push(check);
+  }
   return missing.length === 0 ? null : missing.join(", ");
 }
 
@@ -112,11 +115,6 @@ export function scenarioOptions(scenario: ConfigScenario): { skip?: string; todo
   const missing = missingEnv(scenario);
   if (missing !== null && !strict) {
     return { skip: `missing env vars: ${missing}` };
-  }
-  if (scenario.id === "azure:az-login" && !azCliLoggedIn) {
-    return {
-      skip: "AZURE_CLI_LOGGED_IN is not true; set AZURE_CLI_LOGGED_IN=true after logging in with `az login`",
-    };
   }
   return scenario.todo ? { todo: scenario.todo } : {};
 }
@@ -135,7 +133,6 @@ export function useScenario(scenario: ConfigScenario): { readonly storage: Stora
       throw new Error(`scenario "${scenario.id}" needs these env vars: ${missing}`);
     }
     applyAmbientEnv(scenario);
-    applyScenarioEnv(scenario);
     storage = new Storage(scenario.config());
     assert.equal(storage.configError, null);
   });
@@ -170,24 +167,4 @@ function applyAmbientEnv(scenario?: ConfigScenario) {
       delete process.env[key];
     }
   }
-}
-
-// the env vars that the current scenario has set with scenarioEnv
-let scenarioEnvKeys: Array<string> = [];
-
-// sets the scenarioEnv of the scenario, after restoring the values that the previous scenario
-// changed
-function applyScenarioEnv(scenario: ConfigScenario) {
-  for (const key of scenarioEnvKeys) {
-    if (typeof env[key] === "undefined") {
-      delete process.env[key];
-    } else {
-      process.env[key] = env[key];
-    }
-  }
-  const values = scenario.scenarioEnv?.() ?? {};
-  for (const [key, value] of Object.entries(values)) {
-    process.env[key] = value;
-  }
-  scenarioEnvKeys = Object.keys(values);
 }
