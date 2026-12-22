@@ -6,18 +6,10 @@
 // Which scenarios run is decided in getScenarios.ts; see there for TEST_PROVIDERS.
 
 import fs from "fs";
-import os from "os";
-import path from "path";
 import dotenv from "dotenv";
 import { JWT } from "google-auth-library";
-import {
-  AccountSASPermissions,
-  AccountSASResourceTypes,
-  AccountSASServices,
-  generateAccountSASQueryParameters,
-  StorageSharedKeyCredential,
-} from "@azure/storage-blob";
 import { StorageAdapterConfig, Provider } from "../../src/types/general";
+import { createAzureSasToken, emptyCliConfig } from "./azure_utils";
 
 export type ConfigScenario = {
   // "<provider>" if a provider has one scenario, otherwise "<provider>:<method>", e.g.
@@ -270,20 +262,6 @@ function aws(provider: Provider.AWS | Provider.S3): Array<ConfigScenario> {
 }
 
 const azureAccount = ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_ACCOUNT_KEY"];
-// DefaultAzureCredential falls back to the Azure CLI and the Azure Developer CLI if the configured
-// way to log in isn't available, so if you are logged in with `az login` a scenario could pass
-// with your own account. The scenarios that log in another way get an empty config directory for
-// both CLIs (official env vars of these CLIs), so the CLIs aren't logged in during those
-// scenarios. The directory is created once and removed when the tests are done.
-let emptyCliConfigDir: string | null = null;
-function emptyCliConfig(): { [key: string]: string } {
-  if (emptyCliConfigDir === null) {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sab-empty-cli-config-"));
-    process.on("exit", () => fs.rmSync(dir, { recursive: true, force: true }));
-    emptyCliConfigDir = dir;
-  }
-  return { AZURE_CONFIG_DIR: emptyCliConfigDir, AZD_CONFIG_DIR: emptyCliConfigDir };
-}
 
 // the account name, followed by the env vars of the way to log in
 const azureClientSecret = [
@@ -410,6 +388,17 @@ const services: Array<ConfigScenario> = [
     scenarioEnv: emptyCliConfig,
     config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
   },
+  {
+    // The account you're logged in with through the Azure CLI (`az login`); skipped unless
+    // AZURE_CLI_LOGGED_IN is "true", see scenarioOptions() in getScenarios.ts. It has no
+    // ambientEnv and no scenarioEnv on purpose: without the env vars of the other ways to log in
+    // and with the normal CLI config directory, DefaultAzureCredential can only use the Azure CLI.
+    id: "azure:az-login",
+    provider: Provider.AZURE,
+    target: "real",
+    requires: ["AZURE_STORAGE_ACCOUNT_NAME"],
+    config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
+  },
   // Google Cloud Storage
   {
     // the adapter creates a JWT client from the key file, see getStorageOptions() in
@@ -473,35 +462,4 @@ const services: Array<ConfigScenario> = [
   },
 ];
 
-// The account you're logged in with through the Azure CLI (`az login`). Whether you are logged
-// in can't be detected from env vars, so this scenario is only part of the scenarios if
-// AZURE_CLI_LOGGED_IN is "true". It gets no ambient env vars, so DefaultAzureCredential can only
-// use the Azure CLI.
-const azureCliLogin: ConfigScenario = {
-  id: "azure:az-login",
-  provider: Provider.AZURE,
-  target: "real",
-  requires: ["AZURE_STORAGE_ACCOUNT_NAME"],
-  config: () => ({ provider: Provider.AZURE, accountName: env.AZURE_STORAGE_ACCOUNT_NAME }),
-};
-
-export const scenarios: Array<ConfigScenario> = [
-  ...local,
-  ...emulators,
-  ...services,
-  ...(env.AZURE_CLI_LOGGED_IN === "true" ? [azureCliLogin] : []),
-];
-
-// Account SAS token for the blob service, valid for one hour; used for Azurite
-function createAzureSasToken(accountName: string, accountKey: string): string {
-  return generateAccountSASQueryParameters(
-    {
-      permissions: AccountSASPermissions.parse("rwdlacup"),
-      resourceTypes: AccountSASResourceTypes.parse("sco").toString(),
-      services: AccountSASServices.parse("b").toString(),
-      startsOn: new Date(Date.now() - 5 * 60 * 1000),
-      expiresOn: new Date(Date.now() + 60 * 60 * 1000),
-    },
-    new StorageSharedKeyCredential(accountName, accountKey)
-  ).toString();
-}
+export const scenarios: Array<ConfigScenario> = [...local, ...emulators, ...services];

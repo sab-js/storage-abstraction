@@ -21,8 +21,8 @@
 //   tests with the credentials you have; the skip message lists the missing env vars
 // - strict mode (TEST_STRICT=true, used in CI): a selected scenario whose env vars are missing
 //   fails, so a missing or misspelled secret doesn't go unnoticed
-// The scenario azure:az-login is only part of the scenarios if AZURE_CLI_LOGGED_IN is "true",
-// see scenarios.ts.
+// The scenario azure:az-login is skipped unless AZURE_CLI_LOGGED_IN is "true", also in strict
+// mode, because whether you are logged in with `az login` can't be checked with env vars.
 
 import assert from "node:assert/strict";
 import { before } from "node:test";
@@ -60,10 +60,8 @@ function getSelection(): Selection | null {
       }
       const id = `${provider}:${method}`;
       if (!available.some((s) => s.id === id)) {
-        const hint =
-          id === "azure:az-login" ? " (set AZURE_CLI_LOGGED_IN=true after `az login`)" : "";
         throw new Error(
-          `TEST_PROVIDERS: no ${target} scenario "${id}"${hint}; available: ${available
+          `TEST_PROVIDERS: no ${target} scenario "${id}"; available: ${available
             .filter((s) => s.provider === provider)
             .map((s) => s.id)
             .join(", ")}`
@@ -98,6 +96,7 @@ export function getExtraScenarios(): Array<ConfigScenario> {
 }
 
 const strict = env.TEST_STRICT === "true";
+const azCliLoggedIn = env.AZURE_CLI_LOGGED_IN === "true";
 
 // null if the env vars of the scenario are set, otherwise the names of the missing env vars
 function missingEnv(scenario: ConfigScenario): string | null {
@@ -113,6 +112,11 @@ export function scenarioOptions(scenario: ConfigScenario): { skip?: string; todo
   const missing = missingEnv(scenario);
   if (missing !== null && !strict) {
     return { skip: `missing env vars: ${missing}` };
+  }
+  if (scenario.id === "azure:az-login" && !azCliLoggedIn) {
+    return {
+      skip: "AZURE_CLI_LOGGED_IN is not true; set AZURE_CLI_LOGGED_IN=true after logging in with `az login`",
+    };
   }
   return scenario.todo ? { todo: scenario.todo } : {};
 }
