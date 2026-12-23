@@ -74,6 +74,29 @@ export class AdapterGoogleCloud extends AbstractAdapter {
       this._client = new GoogleCloudStorage(options);
     } catch (e) {
       this._configError = `[configError] ${getErrorMessage(e)}`;
+      return;
+    }
+    this.enableSigning(options.authClient);
+  }
+
+  /**
+   * @google-cloud/storage signs urls (getSignedURL, getPresignedUploadURL) with the key of the
+   * auth client, but takes the email address of the service account from
+   * GoogleAuth.getCredentials(). For an auth client that is passed in as `authClient`, that
+   * method only looks in `jsonContent`, which only the deprecated options keyFilename, keyFile
+   * and credentials fill in; signing then fails with "Unable to find credentials in current
+   * environment". So for a JWT client, the one the adapter creates or your own, the adapter
+   * puts its email address and key in `jsonContent`. Requests still use the JWT client.
+   */
+  private enableSigning(authClient: unknown): void {
+    // not with instanceof JWT: the client may come from another copy of google-auth-library
+    const jwt = authClient as { email?: unknown; key?: unknown } | undefined;
+    if (typeof jwt?.email !== "string" || typeof jwt?.key !== "string") {
+      return;
+    }
+    const auth = this._client.authClient;
+    if (auth.jsonContent === null) {
+      auth.jsonContent = { client_email: jwt.email, private_key: jwt.key };
     }
   }
 

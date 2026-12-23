@@ -1,7 +1,9 @@
 // Checks how the Google Cloud adapter handles credentials, without network: for keyFilename,
 // keyFile and credentials it creates a JWT client itself and only accepts service account keys,
-// see getStorageOptions() in src/AdapterGoogleCloud.ts.
+// see getStorageOptions() in src/AdapterGoogleCloud.ts. It also checks that urls can be signed
+// with a JWT client, see enableSigning(); signing happens locally, with a key made for the test.
 
+import crypto from "crypto";
 import fs from "fs";
 import os from "os";
 import path from "path";
@@ -34,6 +36,18 @@ let keyPath: string;
 let externalPath: string;
 let invalidJsonPath: string;
 let noPrivateKeyPath: string;
+let signingKeyPath: string;
+
+// a real private key, so that urls can be signed
+const signingKey = {
+  type: "service_account",
+  project_id: "key-project",
+  client_email: "sab-signer@key-project.iam.gserviceaccount.com",
+  private_key: crypto
+    .generateKeyPairSync("rsa", { modulusLength: 2048 })
+    .privateKey.export({ type: "pkcs8", format: "pem" })
+    .toString(),
+};
 
 before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "sab-google-auth-"));
@@ -47,6 +61,7 @@ before(() => {
   invalidJsonPath = write("invalid.json", "{ not json");
   const { private_key, ...noPrivateKey } = serviceAccountKey;
   noPrivateKeyPath = write("no-private-key.json", JSON.stringify(noPrivateKey));
+  signingKeyPath = write("signing-key.json", JSON.stringify(signingKey));
 });
 
 after(() => {
@@ -74,6 +89,17 @@ function create(config: string | { [key: string]: unknown }): {
 // the auth client that @google-cloud/storage uses
 async function authClientOf(storage: Storage) {
   return storage.getServiceClient().authClient.getClient();
+}
+
+// signs a url with the service client, which doesn't connect to Google; returns the email
+// address in the signature
+async function signedBy(storage: Storage): Promise<string | undefined> {
+  const [url] = await storage
+    .getServiceClient()
+    .bucket("bucket")
+    .file("file.jpg")
+    .getSignedUrl({ version: "v4", action: "write", expires: Date.now() + 60_000 });
+  return new URL(url).searchParams.get("X-Goog-Credential")?.split("/")[0];
 }
 
 describe("Google Cloud credentials", () => {
@@ -145,6 +171,31 @@ describe("Google Cloud credentials", () => {
       storage.configError ?? "",
       /use only one of these options: keyFilename, authClient/
     );
+  });
+
+  for (const [name, getConfig] of [
+    ["keyFilename", () => ({ keyFilename: signingKeyPath })],
+    ["credentials", () => ({ credentials: signingKey })],
+  ] as const) {
+    it(`${name}: signs urls with the service account`, async () => {
+      const { storage, deprecationWarnings } = create(getConfig());
+      assert.equal(storage.configError, null);
+      assert.deepEqual(deprecationWarnings, []);
+      assert.equal(await signedBy(storage), signingKey.client_email);
+    });
+  }
+
+  it("your own JWT client: signs urls, and the client and its subject are kept", async () => {
+    const own = new JWT({
+      email: signingKey.client_email,
+      key: signingKey.private_key,
+      subject: "user@example.com",
+    });
+    const { storage } = create({ authClient: own, projectId: "p" });
+    assert.equal(storage.configError, null);
+    assert.equal(await signedBy(storage), signingKey.client_email);
+    assert.equal(await authClientOf(storage), own);
+    assert.equal(own.subject, "user@example.com");
   });
 
   it("without credential options, the config is passed on as is (Application Default Credentials)", () => {
