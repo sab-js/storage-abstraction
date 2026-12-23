@@ -11,7 +11,7 @@
 
 # 3.0.5
 
-- update glob to 14 in adapter-local as per PR#105 (@jracabado)
+- update `glob` to 14 (and `rimraf` to 6.1.4, which also uses `glob` 14) for CVE-2026-118773 in glob and CVE-2026-118764 in minimatch (#105, @jracabado)
 
 # 3.0.4
 
