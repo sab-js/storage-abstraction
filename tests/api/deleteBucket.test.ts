@@ -42,6 +42,18 @@ for (const scenario of getSuiteScenarios()) {
       assert.equal(r.value, `No bucket '${bn}' found.`);
     });
 
+    it("returns a message if the selected bucket doesn't exist", async () => {
+      const bn = "sab-does-not-exist-" + Date.now();
+      sab.storage.setSelectedBucket(bn);
+      try {
+        const r = await sab.storage.deleteBucket();
+        assert.equal(r.error, null);
+        assert.equal(r.value, `No bucket '${bn}' found.`);
+      } finally {
+        sab.storage.setSelectedBucket(null);
+      }
+    });
+
     it("deletes the selected bucket and sets the selected bucket to null", async () => {
       const bucketName = uniqueBucketName(scenario);
       ok(await sab.storage.createBucket(bucketName));
