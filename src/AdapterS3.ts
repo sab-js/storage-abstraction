@@ -123,7 +123,6 @@ export class AdapterS3 extends AbstractAdapter {
           ...o,
         });
       } else {
-        console.log("Do we ever get here?");
         const o: { [id: string]: any } = { ...this.config }; // eslint-disable-line
         delete o.accessKeyId;
         delete o.secretAccessKey;
@@ -782,7 +781,6 @@ export class AdapterS3 extends AbstractAdapter {
 
     try {
       let data: any;
-      console.log(this.provider);
       if (this.provider === Provider.S3 || this.provider === Provider.AWS) {
         data = await createPresignedPost(this._client, {
           Bucket: bucketName,
@@ -824,8 +822,7 @@ export class AdapterS3 extends AbstractAdapter {
         ObjectAttributes: ["ETag", "Checksum", "ObjectParts", "StorageClass", "ObjectSize"],
       };
       const command = new GetObjectAttributesCommand(input);
-      const response = await this._client.send(command);
-      console.log(response);
+      await this._client.send(command);
       return { value: "ok", error: null };
     } catch (e: unknown) {
       return { value: null, error: getErrorMessage(e) };
