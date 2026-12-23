@@ -343,6 +343,19 @@ const services: Array<ConfigScenario> = [
       applicationKey: env.B2_APPLICATION_KEY,
     }),
   },
+  // Backblaze B2 with the functional adapter (src/AdapterBackblazeB2F.ts); it reports
+  // Provider.B2 as its provider. Run the full suite with TEST_PROVIDERS="b2:functional"
+  {
+    id: "b2:functional",
+    provider: Provider.B2,
+    target: "real",
+    requires: ["B2_APPLICATION_KEY_ID", "B2_APPLICATION_KEY"],
+    config: () => ({
+      provider: "b2f",
+      applicationKeyId: env.B2_APPLICATION_KEY_ID,
+      applicationKey: env.B2_APPLICATION_KEY,
+    }),
+  },
   // Azure Blob Storage
   {
     id: "azure:account-key",
