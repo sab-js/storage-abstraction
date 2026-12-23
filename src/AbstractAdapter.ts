@@ -1,4 +1,5 @@
 import fs from "fs";
+import { FileHandle } from "fs/promises";
 import { AdapterConfig, IAdapter, Options, Provider, StreamOptions } from "./types/general";
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./types/add_file_params";
 import {
@@ -11,8 +12,23 @@ import {
   ResultObjectStream,
 } from "./types/result";
 import { getErrorMessage, validateName } from "./util";
-import { FileHandle } from "fs/promises";
+import {
+  FileArgs,
+  parseCreateBucketArgs,
+  parseFileArgs,
+  parseListFilesArgs,
+  shouldCheckIfBucketExists,
+} from "./arguments";
 
+// the result of a check: the name of the bucket or an error
+type BucketCheck = { bucketName: string; error: null } | { bucketName: null; error: string };
+type FileCheck = Omit<FileArgs, "bucketName" | "error"> & BucketCheck;
+
+/**
+ * Base class of the class adapters: a subclass implements the protected `_methods`. The public
+ * API checks the arguments and the bucket (and the file), then calls the `_methods`; these can
+ * assume that the arguments have been checked.
+ */
 export abstract class AbstractAdapter implements IAdapter {
   protected _provider: Provider = Provider.NONE;
   declare protected _config: AdapterConfig;
@@ -20,7 +36,7 @@ export abstract class AbstractAdapter implements IAdapter {
   protected _configError: null | string = null;
   protected _bucketName: null | string = null;
 
-  constructor(config: string | AdapterConfig) { }
+  constructor(config: string | AdapterConfig) {}
 
   get provider(): Provider {
     return this._provider;
@@ -80,107 +96,73 @@ export abstract class AbstractAdapter implements IAdapter {
     return this._bucketName;
   }
 
-  private getFileAndBucketAndOptions(
-    ...args:
-      | [bucketName?: string, fileName?: string, options?: boolean | Options | StreamOptions]
-      | [fileName?: string, options?: boolean | Options | StreamOptions]
-      | [options?: boolean | Options | StreamOptions]
-  ): {
-    bucketName: undefined | string;
-    fileName: undefined | string;
-    options: object | boolean;
-    error: null | string;
-  } {
-    const [arg1, arg2, arg3] = args;
-    // console.log("getFileAndBucketAndOptions", arg1, arg2, arg3);
-    let bucketName: undefined | string = undefined;
-    let fileName: undefined | string = undefined;
-    let options: undefined | object | boolean = {};
-    let error: null | string = null;
+  // checks
 
-    if (typeof arg1 !== "string" && typeof arg2 !== "string") {
-      return { bucketName, fileName, options, error: "Please provide a filename" };
+  // Uses the selected bucket if no name is passed. With `checkIfExists` also checks if the
+  // bucket exists; this is the only place that returns an error for a missing bucket.
+  private async checkBucket(
+    name: undefined | string,
+    checkIfExists: boolean = true
+  ): Promise<BucketCheck> {
+    const configError = this.getConfigError();
+    if (configError !== null) {
+      return { bucketName: null, error: configError };
     }
 
-    if (typeof arg1 === "string" && typeof arg2 === "string") {
-      bucketName = arg1;
-      fileName = arg2;
-      if (typeof arg3 === "object" || typeof arg3 === "boolean") {
-        options = arg3;
+    let bucketName = name;
+    if (typeof bucketName === "undefined") {
+      const selected = this.getSelectedBucket();
+      if (selected === null) {
+        return { bucketName: null, error: "No bucket selected." };
       }
-      return { bucketName, fileName, options, error };
+      bucketName = selected;
     }
 
-    if (typeof arg1 !== "string" && typeof arg2 === "string") {
-      bucketName = this._bucketName === null ? undefined : this._bucketName;
-      if (bucketName === null) {
-        return { bucketName, fileName, options, error: "Please provide or select a bucket" };
-      }
-      fileName = arg2;
-      if (typeof arg3 === "object" || typeof arg3 === "boolean") {
-        options = arg3;
-      }
-      return { bucketName, fileName, options, error };
-    }
-
-    if (typeof arg1 === "string" && typeof arg2 !== "string") {
-      bucketName = this._bucketName === null ? undefined : this._bucketName;
-      if (bucketName === null) {
-        return { bucketName, fileName, options, error: "Please provide or select a bucket" };
-      }
-      fileName = arg1;
-      if (typeof arg2 === "object" || typeof arg2 === "boolean") {
-        options = arg2;
-      }
-      return { bucketName, fileName, options, error };
-    }
-
-    if (bucketName === null) {
-      return { bucketName, fileName, options, error: "Please provide or select a bucket" };
-    }
-
-    if (fileName === null) {
-      return { bucketName, fileName, options, error: "Please provide a filename" };
-    }
-
-    return { bucketName, fileName, options, error };
-  }
-
-  private async checkBucket(name?: string, checkIfExists: boolean = true): Promise<ResultObject> {
-    if (this._configError !== null) {
-      return { value: null, error: this.configError };
-    }
-
-    if (typeof name === "undefined") {
-      if (this._bucketName === null) {
-        return {
-          value: null,
-          error: "No bucket selected.",
-        };
-      }
-      name = this._bucketName;
-    }
-
-    if (checkIfExists === true) {
-      const { value, error } = await this._bucketExists(name);
+    if (checkIfExists) {
+      const { value, error } = await this._bucketExists(bucketName);
       if (error !== null) {
-        return { value: null, error };
+        return { bucketName: null, error };
       } else if (value === false) {
-        return { value: null, error: `No bucket '${name}' found.` };
+        return { bucketName: null, error: `No bucket '${bucketName}' found.` };
       }
     }
-    return { value: name, error: null };
+    return { bucketName, error: null };
   }
 
-  private async checkFile(bucketName: string, fileName: string): Promise<ResultObject> {
-    const r = await this._fileExists(bucketName, fileName);
-    if (r.error) {
-      return { value: null, error: r.error };
+  private async checkFile(bucketName: string, fileName: string): Promise<null | string> {
+    const { value, error } = await this._fileExists(bucketName, fileName);
+    if (error !== null) {
+      return error;
     }
-    if (r.value === false) {
-      return { value: null, error: `No file '${fileName}' found in bucket '${bucketName}'` };
+    if (value === false) {
+      return `No file '${fileName}' found in bucket '${bucketName}'`;
     }
-    return { value: null, error: null };
+    return null;
+  }
+
+  // For the functions that operate on an existing file: parses the arguments, checks the
+  // bucket and checks the file. By default the option `checkIfBucketExists` decides if the
+  // bucket is checked.
+  private async checkBucketAndFile(
+    args: Array<unknown>,
+    checkIfBucketExists?: boolean
+  ): Promise<FileCheck> {
+    const parsed = parseFileArgs(...args);
+    if (parsed.error !== null) {
+      return { ...parsed, bucketName: null, error: parsed.error };
+    }
+    const bucket = await this.checkBucket(
+      parsed.bucketName,
+      checkIfBucketExists ?? shouldCheckIfBucketExists(parsed.options)
+    );
+    if (bucket.error !== null) {
+      return { ...parsed, ...bucket };
+    }
+    const error = await this.checkFile(bucket.bucketName, parsed.fileName);
+    if (error !== null) {
+      return { ...parsed, bucketName: null, error };
+    }
+    return { ...parsed, ...bucket };
   }
 
   // protected stubs
@@ -201,9 +183,7 @@ export abstract class AbstractAdapter implements IAdapter {
 
   protected abstract _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber>;
 
-  protected abstract _addFile(
-    params: FilePathParams | FileBufferParams | FileStreamParams
-  ): Promise<ResultObject>;
+  protected abstract _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject>;
 
   protected abstract _fileExists(
     bucketName: string,
@@ -236,185 +216,156 @@ export abstract class AbstractAdapter implements IAdapter {
     options: Options
   ): Promise<ResultObjectObject>;
 
-  // public
+  // public API: buckets
+
   public async listBuckets(): Promise<ResultObjectBuckets> {
-    if (this._configError !== null) {
-      return { value: null, error: this.configError };
+    const configError = this.getConfigError();
+    if (configError !== null) {
+      return { value: null, error: configError };
     }
     return this._listBuckets();
+  }
+
+  public async bucketExists(name?: string): Promise<ResultObjectBoolean> {
+    const { bucketName, error } = await this.checkBucket(name, false);
+    if (error !== null) {
+      return { value: null, error };
+    }
+    return this._bucketExists(bucketName);
   }
 
   public async createBucket(
     ...args: [bucketName?: string, options?: Options] | [options?: Options]
   ): Promise<ResultObject> {
-    if (this._configError !== null) {
-      return { value: null, error: this.configError };
-    }
-    const [arg1, arg2] = args;
-    let name: string;
-
-    if (typeof arg1 !== "string") {
-      if (this._bucketName === null) {
-        return {
-          value: null,
-          error: "No bucket selected.",
-        };
-      }
-      name = this._bucketName;
-    } else {
-      name = arg1 as string;
-      const error = validateName(name as string, this.provider);
-      if (error !== null) {
-        return { value: null, error };
-      }
-    }
-
-    const { value, error } = await this.bucketExists(name);
+    const { bucketName: name, options } = parseCreateBucketArgs(...args);
+    const { bucketName, error } = await this.checkBucket(name, false);
     if (error !== null) {
       return { value: null, error };
-    } else if (value === true) {
-      return { value: null, error: `Bucket '${name}' already exists.` };
+    }
+    const nameError = validateName(bucketName, this.getProvider());
+    if (nameError !== null) {
+      return { value: null, error: nameError };
     }
 
-    return this._createBucket(name, arg2 || {});
+    const exists = await this._bucketExists(bucketName);
+    if (exists.error !== null) {
+      return { value: null, error: exists.error };
+    } else if (exists.value === true) {
+      return { value: null, error: `Bucket '${bucketName}' already exists.` };
+    }
+    return this._createBucket(bucketName, options);
   }
 
   public async clearBucket(name?: string): Promise<ResultObject> {
-    const r = await this.checkBucket(name, true);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
+    const { bucketName, error } = await this.checkBucket(name);
+    if (error !== null) {
+      return { value: null, error };
     }
-    name = r.value as string;
-    return this._clearBucket(name);
+    return this._clearBucket(bucketName);
   }
 
   public async deleteBucket(name?: string): Promise<ResultObject> {
-    const r = await this.checkBucket(name, true);
-    if (r.error !== null) {
-      if (r.error === `No bucket '${name}' found.`) {
-        return { value: r.error, error: null };
-      } else {
-        return r;
+    // resolve the selected bucket first, so the message below has the right name
+    const resolved = await this.checkBucket(name, false);
+    if (resolved.error !== null) {
+      return { value: null, error: resolved.error };
+    }
+    const { bucketName, error } = await this.checkBucket(resolved.bucketName);
+    if (error !== null) {
+      // deleting a bucket that doesn't exist is not an error
+      if (error === `No bucket '${resolved.bucketName}' found.`) {
+        return { value: error, error: null };
       }
-    }
-    name = r.value as string;
-
-    const data = await this._clearBucket(name);
-    if (data.error !== null) {
-      return { value: null, error: data.error };
+      return { value: null, error };
     }
 
-    const r2 = await this._deleteBucket(name);
-    if (r2.error === null) {
-      if (this.selectedBucket === name) {
-        this.selectedBucket = null;
-      }
+    const cleared = await this._clearBucket(bucketName);
+    if (cleared.error !== null) {
+      return { value: null, error: cleared.error };
     }
-    return r2;
-  }
-
-  public async bucketExists(name?: string): Promise<ResultObjectBoolean> {
-    const r = await this.checkBucket(name, false);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
+    const result = await this._deleteBucket(bucketName);
+    if (result.error === null && this.getSelectedBucket() === bucketName) {
+      this.setSelectedBucket(null);
     }
-    name = r.value as string;
-    return this._bucketExists(name);
+    return result;
   }
 
   public async bucketIsPublic(name?: string): Promise<ResultObjectBoolean> {
-    const r = await this.checkBucket(name, true);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
+    const { bucketName, error } = await this.checkBucket(name);
+    if (error !== null) {
+      return { value: null, error };
     }
-    name = r.value as string;
-    return this._bucketIsPublic(name);
+    return this._bucketIsPublic(bucketName);
   }
+
+  // public API: files
 
   public async listFiles(
     ...args: [bucketName?: string, numFiles?: number] | [numFiles?: number] | [bucketName?: string]
   ): Promise<ResultObjectFiles> {
-    const [arg1, arg2] = args;
-    let bucketName: undefined | string = undefined;
-    let numFiles: number = 10000;
-
-    if (typeof arg1 === "number") {
-      numFiles = arg1;
-    } else if (typeof arg1 === "string") {
-      bucketName = arg1;
-      if (typeof arg2 === "number") {
-        numFiles = arg2;
-      }
+    const { bucketName: name, numFiles } = parseListFilesArgs(...args);
+    const { bucketName, error } = await this.checkBucket(name);
+    if (error !== null) {
+      return { value: null, error };
     }
-
-    const r = await this.checkBucket(bucketName, true);
-    if (r.error) {
-      return { value: null, error: r.error };
-    }
-    // console.log(bucketName, numFiles)
-    return this._listFiles(r.value as string, numFiles);
-  }
-
-  public async addFileFromPath(params: FilePathParams): Promise<ResultObject> {
-    return await this.addFile(params);
-  }
-
-  public async addFileFromBuffer(params: FileBufferParams): Promise<ResultObject> {
-    return await this.addFile(params);
-  }
-
-  public async addFileFromStream(params: FileStreamParams): Promise<ResultObject> {
-    return await this.addFile(params);
+    return this._listFiles(bucketName, numFiles);
   }
 
   public async addFile(
     params: FilePathParams | FileBufferParams | FileStreamParams
   ): Promise<ResultObject> {
-    const {
-      bucketName,
-      fileName: _fn,
-      options,
-      error,
-    } = this.getFileAndBucketAndOptions(params.bucketName, params.targetPath, params.options);
+    const parsed = parseFileArgs(params.bucketName, params.targetPath, params.options);
+    if (parsed.error !== null) {
+      return { value: null, error: parsed.error };
+    }
+    const { options } = parsed;
+    const { bucketName, error } = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(options)
+    );
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
 
-    let checkIfBucketExists = true;
-    // console.log(bucketName, _fn, options, error);
-    if (typeof (options as Options).checkIfBucketExists === "boolean") {
-      checkIfBucketExists = (options as Options).checkIfBucketExists
+    // a file from a path is passed to the provider as a stream
+    if (typeof (params as FilePathParams).origPath !== "string") {
+      return this._addFile({
+        ...(params as FileBufferParams | FileStreamParams),
+        bucketName,
+        options,
+      });
     }
 
-    const r = await this.checkBucket(bucketName, checkIfBucketExists);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    } else {
-      params.bucketName = r.value as string;
-      params.options = options === null ? {} : (options as object);
+    const { origPath } = params as FilePathParams;
+    let fh: FileHandle;
+    try {
+      // fails with a clear error if the file doesn't exist or can't be read
+      fh = await fs.promises.open(origPath);
+    } catch (e) {
+      return { value: null, error: getErrorMessage(e) };
     }
-
-    let fh: null | FileHandle = null;
-    if (typeof (params as FilePathParams).origPath === "string") {
-      const f = (params as FilePathParams).origPath;
-      try {
-        fh = await fs.promises.open(f);
-      } catch (e: unknown) {
-        return { value: null, error: getErrorMessage(e) };
-      }
-      const readStream = fs.createReadStream(f);
-      (params as FileStreamParams) = {
-        bucketName: params.bucketName,
-        options: params.options,
-        stream: readStream,
+    try {
+      return await this._addFile({
+        bucketName,
         targetPath: params.targetPath,
-      };
+        options,
+        stream: fs.createReadStream(origPath),
+      });
+    } finally {
+      await fh.close();
     }
-    const r2 = await this._addFile(params);
-    if (fh !== null) {
-      fh.close();
-    }
-    return r2;
+  }
+
+  public addFileFromPath(params: FilePathParams): Promise<ResultObject> {
+    return this.addFile(params);
+  }
+
+  public addFileFromBuffer(params: FileBufferParams): Promise<ResultObject> {
+    return this.addFile(params);
+  }
+
+  public addFileFromStream(params: FileStreamParams): Promise<ResultObject> {
+    return this.addFile(params);
   }
 
   public async getFileAsStream(
@@ -422,30 +373,11 @@ export abstract class AbstractAdapter implements IAdapter {
       | [bucketName: string, fileName: string, options?: StreamOptions]
       | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream> {
-    const { bucketName, fileName, options, error } = this.getFileAndBucketAndOptions(...args);
-    // console.log(bucketName, fileName, options, error);
+    const { bucketName, fileName, options, error } = await this.checkBucketAndFile(args);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
-    let checkIfBucketExists = true;
-    if (typeof (options as Options).checkIfBucketExists === "boolean") {
-      checkIfBucketExists = (options as Options).checkIfBucketExists
-    }
-
-    const r = await this.checkBucket(bucketName, checkIfBucketExists);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-    const r2 = await this.checkFile(r.value as string, fileName as string);
-    if (r2.error !== null) {
-      return { value: null, error: r2.error };
-    }
-
-    return this._getFileAsStream(
-      r.value as string,
-      fileName as string,
-      options === null ? {} : (options as StreamOptions)
-    );
+    return this._getFileAsStream(bucketName, fileName, options);
   }
 
   public async getPublicURL(
@@ -453,26 +385,15 @@ export abstract class AbstractAdapter implements IAdapter {
       | [bucketName: string, fileName: string, options?: Options]
       | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
-    const { bucketName, fileName, options: opt, error } = this.getFileAndBucketAndOptions(...args);
+    const { bucketName, fileName, options, error } = await this.checkBucketAndFile(args);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
-    let checkIfBucketExists = true;
-    if (typeof (opt as Options).checkIfBucketExists === "boolean") {
-      checkIfBucketExists = (opt as Options).checkIfBucketExists
-    }
-    const r = await this.checkBucket(bucketName, checkIfBucketExists);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-    const r2 = await this.checkFile(r.value as string, fileName as string);
-    if (r2.error !== null) {
-      return { value: null, error: r2.error };
-    }
-    const options = opt === null ? {} : (opt as Options);
 
-    if (options.noCheck !== true && this.provider !== Provider.CUBBIT/*ouch!*/ && this.provider !== Provider.R2/*ugly!*/) {
-      const result = await this._bucketIsPublic(bucketName as string);
+    // Cubbit and Cloudflare R2 can't tell if a bucket is public
+    const provider = this.getProvider();
+    if (options.noCheck !== true && provider !== Provider.CUBBIT && provider !== Provider.R2) {
+      const result = await this._bucketIsPublic(bucketName);
       if (result.error !== null) {
         return { value: null, error: result.error };
       }
@@ -480,8 +401,7 @@ export abstract class AbstractAdapter implements IAdapter {
         return { value: null, error: `Bucket "${bucketName}" is not public!` };
       }
     }
-
-    return this._getPublicURL(r.value as string, fileName as string, options);
+    return this._getPublicURL(bucketName, fileName, options);
   }
 
   public async getSignedURL(
@@ -489,90 +409,60 @@ export abstract class AbstractAdapter implements IAdapter {
       | [bucketName: string, fileName: string, options?: Options]
       | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
-    const { bucketName, fileName, options, error } = this.getFileAndBucketAndOptions(...args);
+    const { bucketName, fileName, options, error } = await this.checkBucketAndFile(args);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
-    let checkIfBucketExists = true;
-    if (typeof (options as Options).checkIfBucketExists === "boolean") {
-      checkIfBucketExists = (options as Options).checkIfBucketExists
-    }
-    const r = await this.checkBucket(bucketName, checkIfBucketExists);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-    const r2 = await this.checkFile(r.value as string, fileName as string);
-    if (r2.error !== null) {
-      return { value: null, error: r2.error };
-    }
-    return this._getSignedURL(
-      r.value as string,
-      fileName as string,
-      options === null ? {} : (options as Options)
-    );
+    return this._getSignedURL(bucketName, fileName, options);
   }
 
   public async sizeOf(
     ...args: [bucketName: string, fileName: string] | [fileName: string]
   ): Promise<ResultObjectNumber> {
-    const { bucketName, fileName, options: _o, error } = this.getFileAndBucketAndOptions(...args);
+    const { bucketName, fileName, error } = await this.checkBucketAndFile(args, true);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
-    const r = await this.checkBucket(bucketName);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-    const r2 = await this.checkFile(r.value as string, fileName as string);
-    if (r2.error !== null) {
-      return { value: null, error: r2.error };
-    }
-    return this._sizeOf(r.value as string, fileName as string);
+    return this._sizeOf(bucketName, fileName);
   }
 
   public async fileExists(
     ...args: [bucketName: string, fileName: string] | [fileName: string]
   ): Promise<ResultObjectBoolean> {
-    const { bucketName, fileName, options: _o, error } = this.getFileAndBucketAndOptions(...args);
+    const parsed = parseFileArgs(...args);
+    if (parsed.error !== null) {
+      return { value: null, error: parsed.error };
+    }
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
-    const r = await this.checkBucket(bucketName);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-    return this._fileExists(r.value as string, fileName as string);
+    return this._fileExists(bucketName, parsed.fileName);
   }
 
   public async removeFile(
     ...args: [bucketName: string, fileName: string] | [fileName: string]
   ): Promise<ResultObject> {
-    const {
-      bucketName,
-      fileName,
-      options: _allVersions,
-      error,
-    } = this.getFileAndBucketAndOptions(...args);
+    const parsed = parseFileArgs(...args);
+    if (parsed.error !== null) {
+      return { value: null, error: parsed.error };
+    }
+    const { fileName } = parsed;
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
 
-    const r = await this.checkBucket(bucketName);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-
-    // check if file exists, this is especially necessary for Backblaze B2 with S3 adapter!
-    const r2 = await this.checkFile(r.value as string, fileName as string);
-    if (r2.error !== null) {
-      if (r2.error.startsWith(`No file '${fileName}' found in bucket`)) {
-        return { value: r2.error, error: null };
-      } else {
-        return { value: null, error: r2.error };
+    // removing a file that doesn't exist is not an error; checking first is especially
+    // necessary for Backblaze B2 with the S3 adapter
+    const fileError = await this.checkFile(bucketName, fileName);
+    if (fileError !== null) {
+      if (fileError.startsWith(`No file '${fileName}' found in bucket`)) {
+        return { value: fileError, error: null };
       }
+      return { value: null, error: fileError };
     }
-
-    return this._removeFile(bucketName as string, fileName as string);
+    return this._removeFile(bucketName, fileName);
   }
 
   public async getPresignedUploadURL(
@@ -580,14 +470,14 @@ export abstract class AbstractAdapter implements IAdapter {
       | [bucketName: string, fileName: string, options?: Options]
       | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject> {
-    const { bucketName, fileName, options, error } = this.getFileAndBucketAndOptions(...args);
+    const parsed = parseFileArgs(...args);
+    if (parsed.error !== null) {
+      return { value: null, error: parsed.error };
+    }
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName);
     if (error !== null) {
-      return { value: null, error: error as string };
+      return { value: null, error };
     }
-    const r = await this.checkBucket(bucketName);
-    if (r.error !== null) {
-      return { value: null, error: r.error };
-    }
-    return this._getPresignedUploadURL(r.value as string, fileName as string, options as object);
+    return this._getPresignedUploadURL(bucketName, parsed.fileName, parsed.options);
   }
 }

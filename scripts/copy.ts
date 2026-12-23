@@ -131,6 +131,14 @@ async function copy(): Promise<string> {
           path.join("publish", val, "dist", `util.${ext}`)
         )
       );
+
+      // the argument parsing that AbstractAdapter uses
+      acc.push(
+        fs.promises.copyFile(
+          path.join(...buildPath, `arguments.${ext}`),
+          path.join("publish", val, "dist", `arguments.${ext}`)
+        )
+      );
       if (val === "Storage") {
         acc.push(
           fs.promises.copyFile(
