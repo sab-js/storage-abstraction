@@ -6,10 +6,10 @@ Documentation
 &nbsp; [b. Configuration URL](#configuration-url)
 &nbsp; [c. How bucketName is used](#how-bucketname-is-used)
 [3. Adapters](#adapters)
-[4. Contributing](#contributing)
-[5. Example application](#example-application)
-[6. Questions and requests](#questions-and-requests)
-&nbsp;
+[4. Comparison with other libraries](#comparison-with-other-libraries)
+[5. Contributing](#contributing)
+[6. Example application](#example-application)
+[7. Questions and requests](#questions-and-requests)
 &nbsp;
 &nbsp;
 &nbsp;

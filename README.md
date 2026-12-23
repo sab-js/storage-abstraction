@@ -23,26 +23,26 @@ The storage abstraction API only supports basic storage operations (see [below](
 
 <!--start_toc-->
 
-| Documentation                                               | Adapter API                                     | Introspective API                               | Storage API                     |
-| :---------------------------------------------------------- | :---------------------------------------------- | :---------------------------------------------- | :------------------------------ |
-| [1. How it works](#how-it-works)                            | [listBuckets](#listbuckets)                     | [getProvider](#getprovider)                     | [getAdapter](#getadapter)       |
-| [2. Instantiate a storage](#instantiate-a-storage)          | [listFiles](#listfiles)                         | [getConfiguration](#getconfiguration)           | [switchAdapter](#switchadapter) |
-| &nbsp; [a. Configuration object](#configuration-object)     | [bucketIsPublic](#bucketispublic)               | [getConfigurationError](#getconfigurationerror) |
-| &nbsp; [b. Configuration URL](#configuration-url)           | [bucketExists](#bucketexists)                   | [getServiceClient](#getserviceclient)           |
-| &nbsp; [c. How bucketName is used](#how-bucketname-is-used) | [fileExists](#fileexists)                       | [getSelectedBucket](#getselectedbucket)         |
-| [3. Adapters](#adapters)                                    | [createBucket](#createbucket)                   | [setSelectedBucket](#setselectedbucket)         |
-| [4. Contributing](#contributing)                            | [clearBucket](#clearbucket)                     |                                                 |
-| [5. Example application](#example-application)              | [deleteBucket](#deletebucket)                   |                                                 |
-| [6. Questions and requests](#questions-and-requests)        | [addFile](#addfile)                             |                                                 |
-| &nbsp;                                                      | [addFileFromPath](#addfilefrompath)             |                                                 |
-| &nbsp;                                                      | [addFileFromBuffer](#addfilefrombuffer)         |                                                 |
-| &nbsp;                                                      | [addFileFromStream](#addfilefromstream)         |                                                 |
-| &nbsp;                                                      | [getPresignedUploadURL](#getPresignedUploadURL) |                                                 |
-| &nbsp;                                                      | [getPublicURL](#getpublicurl)                   |                                                 |
-| &nbsp;                                                      | [getSignedURL](#getsignedurl)                   |                                                 |
-| &nbsp;                                                      | [getFileAsStream](#getfileasstream)             |                                                 |
-| &nbsp;                                                      | [removeFile](#removefile)                       |                                                 |
-| &nbsp;                                                      | [sizeOf](#sizeof)                               |                                                 |
+| Documentation                                                          | Adapter API                                     | Introspective API                               | Storage API                     |
+| :--------------------------------------------------------------------- | :---------------------------------------------- | :---------------------------------------------- | :------------------------------ |
+| [1. How it works](#how-it-works)                                       | [listBuckets](#listbuckets)                     | [getProvider](#getprovider)                     | [getAdapter](#getadapter)       |
+| [2. Instantiate a storage](#instantiate-a-storage)                     | [listFiles](#listfiles)                         | [getConfiguration](#getconfiguration)           | [switchAdapter](#switchadapter) |
+| &nbsp; [a. Configuration object](#configuration-object)                | [bucketIsPublic](#bucketispublic)               | [getConfigurationError](#getconfigurationerror) |
+| &nbsp; [b. Configuration URL](#configuration-url)                      | [bucketExists](#bucketexists)                   | [getServiceClient](#getserviceclient)           |
+| &nbsp; [c. How bucketName is used](#how-bucketname-is-used)            | [fileExists](#fileexists)                       | [getSelectedBucket](#getselectedbucket)         |
+| [3. Adapters](#adapters)                                               | [createBucket](#createbucket)                   | [setSelectedBucket](#setselectedbucket)         |
+| [4. Comparison with other libraries](#comparison-with-other-libraries) | [clearBucket](#clearbucket)                     |                                                 |
+| [5. Contributing](#contributing)                                       | [deleteBucket](#deletebucket)                   |                                                 |
+| [6. Example application](#example-application)                         | [addFile](#addfile)                             |                                                 |
+| [7. Questions and requests](#questions-and-requests)                   | [addFileFromPath](#addfilefrompath)             |                                                 |
+| &nbsp;                                                                 | [addFileFromBuffer](#addfilefrombuffer)         |                                                 |
+| &nbsp;                                                                 | [addFileFromStream](#addfilefromstream)         |                                                 |
+| &nbsp;                                                                 | [getPresignedUploadURL](#getPresignedUploadURL) |                                                 |
+| &nbsp;                                                                 | [getPublicURL](#getpublicurl)                   |                                                 |
+| &nbsp;                                                                 | [getSignedURL](#getsignedurl)                   |                                                 |
+| &nbsp;                                                                 | [getFileAsStream](#getfileasstream)             |                                                 |
+| &nbsp;                                                                 | [removeFile](#removefile)                       |                                                 |
+| &nbsp;                                                                 | [sizeOf](#sizeof)                               |                                                 |
 
 <!--end_toc-->
 
@@ -1364,6 +1364,39 @@ s2.addFile({
 })
 
 ```
+
+## Comparison with other libraries
+
+Two other well known JavaScript libraries offer a storage abstraction: [Flydrive](https://flydrive.dev) and [unstorage](https://unstorage.unjs.io). Flydrive is, like this library, built for files in buckets; unstorage is a key-value store that can also keep its data in a bucket. In short:
+
+- choose **this library** if you want to manage buckets from your code, need Azure Blob, Backblaze B2 (native API) or MinIO (native API), or prefer errors as values over exceptions
+- choose **Flydrive** if you need per-file visibility, more file metadata (content type, last modified), pagination, or copying and moving files
+- choose **unstorage** if you want to store key-value data, such as a cache or app data, that runs in the browser, on Node.js and on edge workers alike
+
+|                                            | This library                                        | Flydrive                                              | unstorage                                                              |
+| :----------------------------------------- | :-------------------------------------------------- | :---------------------------------------------------- | :--------------------------------------------------------------------- |
+| Model                                      | files in buckets                                    | files on "disks"                                      | key-value                                                              |
+| Local file system                          | yes                                                 | yes                                                   | yes                                                                    |
+| Amazon S3 and S3-compatible                | yes: S3, Backblaze B2, Cloudflare R2, Cubbit, MinIO | yes: S3, Cloudflare R2, DigitalOcean Spaces, Supabase | yes, tested with Amazon S3 and Cloudflare R2                           |
+| Google Cloud Storage                       | yes                                                 | yes                                                   | no                                                                     |
+| Azure Blob Storage                         | yes                                                 | no                                                    | yes                                                                    |
+| Backblaze B2 native API, MinIO native API  | yes                                                 | no                                                    | no                                                                     |
+| Other backends                             |                                                     |                                                       | dozens of key-value drivers, and an experimental Cloudflare R2 binding |
+| Create, clear, delete and list buckets     | yes                                                 | no, the bucket is set in the config                   | no, the bucket is set in the config                                    |
+| Public URLs                                | yes, except Cloudflare R2                           | yes                                                   | not documented                                                         |
+| Signed download URLs                       | yes; the local adapter returns a public URL         | yes                                                   | not documented                                                         |
+| Presigned upload URLs                      | yes, except the local adapter                       | yes                                                   | not documented                                                         |
+| Read a file as a stream                    | yes, also a byte range                              | yes, also a byte range                                | yes, a web `ReadableStream`                                            |
+| Upload from a stream, buffer or local file | all three                                           | all three                                             | not documented for streams and files                                   |
+| File metadata                              | size, exists                                        | size, content type, ETag, last modified, exists       | depends on the driver                                                  |
+| List files                                 | name and size, with a maximum number                | with a pagination token                               | keys                                                                   |
+| Copy and move files                        | no                                                  | yes                                                   | no                                                                     |
+| Public or private                          | per bucket                                          | per file                                              | not documented                                                         |
+| Errors                                     | returned as `{ value, error }`                      | thrown, typed errors                                  | thrown                                                                 |
+| Runtimes                                   | Node.js 22 and up                                   | Node.js 24 and up                                     | browser, Node.js and edge workers                                      |
+| Licence                                    | MIT                                                 | MIT                                                   | MIT                                                                    |
+
+Checked in December 2026 against Flydrive 2.2.0 and unstorage 1.17.6 and 2.0.0-beta.0, using their documentation and source code; "not documented" means we could not find it in their documentation. These libraries change, so please check their documentation, and let us know by creating an [issue](https://github.com/sab-js/storage-abstraction/issues) if something is out of date.
 
 ## Contributing
 
