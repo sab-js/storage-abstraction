@@ -119,7 +119,8 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
   private async getFiles(
     bucketName: string,
     versioning: boolean = this.versioning,
-    numFiles = 1000
+    numFiles = 1000,
+    prefix = ""
   ): Promise<ResultObjectFilesB2> {
     const { value: bucket, error } = await this.getBucket(bucketName);
     if (error !== null) {
@@ -138,19 +139,20 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
           contentLength: number;
         }>;
       };
-      // const options: ListFileVersionsOpts = {
+      // startFileId must be left out: B2 rejects an empty string
       const options = {
         bucketId: bucket.id,
-        // startFileName: "",
-        // startFileId: "",
         maxFileCount: numFiles,
-        // delimiter: "",
-        // prefix: "",
       };
       if (versioning) {
-        ({ data } = await this._client.listFileVersions(options as any));
+        // backblaze-b2 doesn't pass `prefix` to b2_list_file_versions, so it is added to the
+        // request data directly
+        ({ data } = await this._client.listFileVersions({
+          ...options,
+          axios: { data: { prefix } },
+        } as any));
       } else {
-        ({ data } = await this._client.listFileNames(options as any));
+        ({ data } = await this._client.listFileNames({ ...options, prefix } as any));
       }
       return {
         value: data.files.map(({ fileId, fileName, contentType, contentLength }) => {
@@ -169,7 +171,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
   }
 
   private async getFile(bucketName: string, name: string): Promise<ResultObjectFileB2> {
-    const { value: files, error } = await this.getFiles(bucketName, false);
+    const { value: files, error } = await this.getFiles(bucketName, false, 1000, name);
     if (error !== null) {
       return { value: null, error };
     }
@@ -210,34 +212,32 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       return { value: null, error };
     }
 
+    const { public: isPublic, ...rest } = options;
     let bucketType = "allPrivate";
-
-    if (options.public === true) {
-      options.bucketType = "allPublic";
-    }
-
-    if (typeof options.bucketType !== "undefined") {
-      bucketType = options.bucketType;
+    if (isPublic === true) {
+      bucketType = "allPublic";
+    } else if (typeof rest.bucketType !== "undefined") {
+      bucketType = rest.bucketType;
     }
 
     if (bucketType !== "allPrivate" && bucketType !== "allPublic") {
       return {
         value: null,
-        error: `Bucket type '${options.bucketType}' is not valid: must be either 'allPrivate' or 'allPublic'`,
+        error: `Bucket type '${bucketType}' is not valid: must be either 'allPrivate' or 'allPublic'`,
       };
     }
 
     try {
-      const { data } = await this._client.createBucket({
-        ...options,
+      await this._client.createBucket({
+        ...rest,
         bucketName: name,
         bucketType,
       });
-      const { bucketType: _type } = data;
-      // console.log(_type);
       return { value: "ok", error: null };
     } catch (e) {
-      return { value: null, error: (e as any).response.data.message };
+      // eslint-disable-next-line
+      const message = (e as any)?.response?.data?.message;
+      return { value: null, error: typeof message === "string" ? message : getErrorMessage(e) };
     }
   }
 
@@ -356,6 +356,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     fileName: string,
     _options: Options
   ): Promise<ResultObject> {
+    // the download url is only known after authorization
+    const { error } = await this.authorize();
+    if (error !== null) {
+      return { value: null, error };
+    }
     return {
       value: `${this._client.downloadUrl}/file/${bucketName}/${fileName}`,
       error: null,
@@ -367,6 +372,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     fileName: string,
     options: Options
   ): Promise<ResultObject> {
+    const { error } = await this.authorize();
+    if (error !== null) {
+      return { value: null, error };
+    }
+
     try {
       const data = await this.getBucket(bucketName);
       if (data.error !== null) {
@@ -407,9 +417,9 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       return { value: null, error };
     }
 
-    const data = await this.getFiles(bucketName, true);
+    const data = await this.getFiles(bucketName, true, 1000, fileName);
     if (data.value === null) {
-      return { value: null, error };
+      return { value: null, error: data.error };
     }
 
     const { value: files } = data;
@@ -575,12 +585,13 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     bucketName: string,
     fileName: string
   ): Promise<ResultObjectBoolean> {
-    const { error, value } = await this._sizeOf(bucketName, fileName);
+    const { error } = await this._sizeOf(bucketName, fileName);
     if (error === null) {
       return { value: true, error: null };
-    } else {
+    } else if (error.startsWith("Could not find file")) {
       return { value: false, error: null };
     }
+    return { value: null, error };
   }
 
   protected override async _getPresignedUploadURL(
@@ -588,6 +599,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     _fileName: string,
     _options: Options
   ): Promise<ResultObjectObject> {
+    const { error } = await this.authorize();
+    if (error !== null) {
+      return { value: null, error };
+    }
+
     try {
       const data = await this.getBucket(bucketName);
       if (data.error !== null) {
@@ -595,9 +611,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       }
       const { value: bucket } = data;
       const { id: bucketId } = bucket as BucketB2;
-      const {
-        value: { uploadUrl, authorizationToken },
-      } = (await this.getUploadUrl(bucketId)) as any;
+      const data2 = await this.getUploadUrl(bucketId);
+      if (data2.value === null) {
+        return { value: null, error: data2.error };
+      }
+      const { uploadUrl, authorizationToken } = data2.value;
       return { value: { url: uploadUrl, authToken: authorizationToken }, error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
