@@ -126,19 +126,15 @@ export class AdapterAzureBlob extends AbstractAdapter {
     } else {
       endpoint = `https://${this.config.accountName}.blob.core.windows.net`;
     }
-    // console.log(endpoint);
     return endpoint;
   }
 
   // protected, called by methods of public API via AbstractAdapter
 
   protected override async _listBuckets(): Promise<ResultObjectBuckets> {
-    // let i = 0;
     try {
       const bucketNames = [];
-      // let i = 0;
       for await (const container of this._client.listContainers()) {
-        // console.log(`${i++} ${container.name}`);
         bucketNames.push(container.name);
       }
       return { value: bucketNames, error: null };
@@ -181,7 +177,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
       }
       delete options.start;
       delete options.end;
-      // console.log(offset, count, options);
 
       try {
         const stream = await file.download(offset, count, options as object);
@@ -220,7 +215,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
       } else {
         exp.setSeconds(exp.getSeconds() + options.expiresIn);
       }
-      // console.log(exp)
       const sasOptions: BlobGenerateSasUrlOptions = {
         permissions: options.permissions || BlobSASPermissions.parse("r"),
         expiresOn: exp,
@@ -248,7 +242,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
   protected override async _deleteBucket(name: string): Promise<ResultObject> {
     try {
       const del = await this._client.deleteContainer(name);
-      //console.log('deleting container: ', del);
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -406,31 +399,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
-
-    /*
-    // Set the permissions for the SAS token
-    const permissions = new ContainerSASPermissions();
-    permissions.write = true; // Allow write access
-
-    // Set the expiry time for the SAS token
-    const expiryDate = new Date();
-    expiryDate.setMinutes(expiryDate.getMinutes() + 30); // Token valid for 30 minutes
-
-    // Generate the SAS token
-    const sasToken = generateBlobSASQueryParameters({
-      containerName: bucketName,
-      blobName: fileName,
-      permissions: permissions,
-      startsOn: new Date(Date.now() - 1 * 60 * 1000),
-      expiresOn: expiryDate
-    }, new StorageSharedKeyCredential(this.config.accountName, this.config.accountKey)).toString();
-
-    console.log(this.config.accountName, this.config.accountKey, sasToken);
-    // Construct the presigned URL
-    const url = `${this._client.getContainerClient(bucketName).getBlobClient(fileName).url}?${sasToken}`;
-    return { value: { url }, error: null };
-    */
-    // /*
   }
 
   // public
