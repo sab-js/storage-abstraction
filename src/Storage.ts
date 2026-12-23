@@ -1,12 +1,5 @@
 import path from "path";
-import {
-  IAdapter,
-  AdapterConfig,
-  Options,
-  StreamOptions,
-  StorageAdapterConfig,
-  Provider,
-} from "./types/general";
+import { IAdapter, AdapterConfig, Options, StreamOptions, StorageAdapterConfig, Provider } from "./types/general";
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./types/add_file_params";
 import {
   ResultObject,
@@ -80,9 +73,7 @@ export class Storage implements IAdapter {
           const legacyPath = getLegacyPackageName(adapterPath);
           try {
             AdapterClass = require(legacyPath)[adapterName];
-            console.warn(
-              `[storage-abstraction] ${legacyPath} is deprecated, please install ${adapterPath} instead`
-            );
+            console.warn(`[storage-abstraction] ${legacyPath} is deprecated, please install ${adapterPath} instead`);
           } catch (_e) {
             throw `could not load adapter ${adapterName}, please install ${adapterPath}`;
           }
@@ -173,9 +164,7 @@ export class Storage implements IAdapter {
 
   // public adapter API
 
-  public async addFile(
-    paramObject: FilePathParams | FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  public async addFile(paramObject: FilePathParams | FileBufferParams | FileStreamParams): Promise<ResultObject> {
     return this.adapter.addFile(paramObject);
   }
 
@@ -191,9 +180,7 @@ export class Storage implements IAdapter {
     return this.adapter.addFileFromStream(params);
   }
 
-  async createBucket(
-    ...args: [bucketName?: string, options?: Options] | [options?: Options]
-  ): Promise<ResultObject> {
+  async createBucket(...args: [bucketName?: string, options?: Options] | [options?: Options]): Promise<ResultObject> {
     return this.adapter.createBucket(...args);
   }
 
@@ -211,30 +198,23 @@ export class Storage implements IAdapter {
 
   async getFileAsStream(
     ...args:
-      | [bucketName: string, fileName: string, options?: StreamOptions]
-      | [fileName: string, options?: StreamOptions]
+      [bucketName: string, fileName: string, options?: StreamOptions] | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream> {
     return this.adapter.getFileAsStream(...args);
   }
 
   async getPublicURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     return this.adapter.getPublicURL(...args);
   }
   async getSignedURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     return this.adapter.getSignedURL(...args);
   }
 
-  async removeFile(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObject> {
+  async removeFile(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObject> {
     return this.adapter.removeFile(...args);
   }
 
@@ -244,9 +224,7 @@ export class Storage implements IAdapter {
     return this.adapter.listFiles(...args);
   }
 
-  async sizeOf(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObjectNumber> {
+  async sizeOf(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectNumber> {
     return this.adapter.sizeOf(...args);
   }
 
@@ -258,16 +236,12 @@ export class Storage implements IAdapter {
     return this.adapter.bucketIsPublic(bucketName);
   }
 
-  async fileExists(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObjectBoolean> {
+  async fileExists(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectBoolean> {
     return this.adapter.fileExists(...args);
   }
 
   async getPresignedUploadURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject> {
     return this.adapter.getPresignedUploadURL(...args);
   }

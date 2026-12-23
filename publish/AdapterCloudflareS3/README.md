@@ -15,13 +15,10 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 
 Cloudflare also has a native API. You can use [this adapter](https://www.npmjs.com/package/@sab-js/adapter-backblaze-b2) if you want to use the native API.
 
-
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  provider: Provider.R2,
-};
+const configuration = { provider: Provider.R2 };
 
 const storage = new Storage(configuration);
 
@@ -61,16 +58,13 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigS3 extends AdapterConfig {
   region?: string; //
   endpoint: string; // mandatory
-  credentials?: {
-    accessKeyId: string;
-    secretAccessKey: string;
-  };
+  credentials?: { accessKeyId: string; secretAccessKey: string };
   accessKeyId: string;
   secretAccessKey: string;
 }
 ```
 
-Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object. 
+Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object.
 
 Also note that `accessKeyId`, `secretAccessKey` and `endpoint` are mandatory!
 
@@ -81,23 +75,21 @@ Example with configuration object:
 ```typescript
 const s = new Storage({
   provider: Provider.R2,
-  region: 'auto',
+  region: "auto",
   endpoint: R2_ENDPOINT,
   accessKeyId: R2_ACCESS_KEY,
   secretAccessKey: R2_SECRET_KEY,
 });
 ```
+
 Example with configuration url:
 
 ```typescript
-const s = new Storage(
-  `r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}?endpoint=${R2_ENDPOINT}` 
-);
+const s = new Storage(`r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}?endpoint=${R2_ENDPOINT}`);
 
-const s = new Storage(
-  `r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}@the-buck?endpoint=${R2_ENDPOINT}` 
-);
+const s = new Storage(`r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}@the-buck?endpoint=${R2_ENDPOINT}`);
 ```
+
 The endpoint is `https://<ACCOUNT_ID>.<JURISDICTION>.r2.cloudflarestorage.com`. Jurisdiction is optional, e.g. `eu`.
 
 It is mandatory to set a value for `region`, use one of these values:
@@ -135,29 +127,28 @@ The S3 implementation of Cloudflare R2 does not support creating a public bucket
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.createBucket("myBucket", {public: true});
-console.log(value)
-// prints: 
+const { value, error } = s.createBucket("myBucket", { public: true });
+console.log(value);
+// prints:
 // "Bucket 'myBucket' created successfully but you can only make this bucket public using the Cloudflare R2 web console"
 ```
 
-Also there is no way to check if a bucket is public so `bucketIsPublic`. 
+Also there is no way to check if a bucket is public so `bucketIsPublic`.
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.bucketIsPublic("myBucket");
-console.log(error)
-// prints: 
+const { value, error } = s.bucketIsPublic("myBucket");
+console.log(error);
+// prints:
 // "Cloudflare does not support checking if a bucket is public, please use the Cloudflare R2 web console"
 ```
-
 
 Also `getPublicURL` is not supported:
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.getPublicURL("myBucket", "myFile");
-console.log(error)
-// prints: 
+const { value, error } = s.getPublicURL("myBucket", "myFile");
+console.log(error);
+// prints:
 // "Please use the Cloudflare web console to get the public URL."
 ```

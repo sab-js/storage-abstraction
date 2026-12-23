@@ -1,12 +1,7 @@
 import { describe, it, after } from "node:test";
 import assert from "node:assert/strict";
 import { ok } from "../helpers/ok";
-import {
-  getSuiteScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 import fs from "fs";
 import { Provider } from "../../src/types/general";
 import { dataPath } from "../helpers/paths";
@@ -35,13 +30,7 @@ for (const scenario of getSuiteScenarios()) {
     });
 
     it("returns a public url that gives the file", async () => {
-      ok(
-        await sab.storage.addFileFromPath({
-          bucketName,
-          origPath: dataPath("image1.jpg"),
-          targetPath: "image1.jpg",
-        })
-      );
+      ok(await sab.storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath: "image1.jpg" }));
       const url = ok(await sab.storage.getPublicURL(bucketName, "image1.jpg"));
       const response = await fetch(url);
       assert.equal(response.status, 200);
@@ -51,13 +40,7 @@ for (const scenario of getSuiteScenarios()) {
 
     it("returns a public url of a file in a subdirectory that gives the file", async () => {
       const targetPath = "subdir/image1.jpg";
-      ok(
-        await sab.storage.addFileFromPath({
-          bucketName,
-          origPath: dataPath("image1.jpg"),
-          targetPath,
-        })
-      );
+      ok(await sab.storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath }));
       const url = ok(await sab.storage.getPublicURL(bucketName, targetPath));
       const response = await fetch(url);
       assert.equal(response.status, 200);

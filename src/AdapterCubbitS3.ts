@@ -1,7 +1,7 @@
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { S3Client, _Object, PutObjectCommand, PutBucketAclCommand, } from "@aws-sdk/client-s3";
+import { S3Client, _Object, PutObjectCommand, PutBucketAclCommand } from "@aws-sdk/client-s3";
 import { Options, Provider } from "./types/general";
-import { ResultObject, ResultObjectBoolean, ResultObjectObject, } from "./types/result";
+import { ResultObject, ResultObjectBoolean, ResultObjectObject } from "./types/result";
 import { AdapterConfigS3 } from "./types/adapter_amazon_s3";
 import { getErrorMessage } from "./util";
 import { AdapterAmazonS3 } from "./AdapterAmazonS3";
@@ -61,11 +61,7 @@ export class AdapterCubbitS3 extends AdapterAmazonS3 {
     }
 
     try {
-      const command = new PutObjectCommand({
-        Bucket: bucketName,
-        Key: fileName,
-        ACL: "public-read",
-      });
+      const command = new PutObjectCommand({ Bucket: bucketName, Key: fileName, ACL: "public-read" });
       const url = await getSignedUrl(this._client, command, { expiresIn });
       return { value: { url }, error: null };
     } catch (e: unknown) {

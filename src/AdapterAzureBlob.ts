@@ -1,10 +1,24 @@
 import { Readable } from "stream";
-import { AnonymousCredential, BlobGenerateSasUrlOptions, BlobSASPermissions, BlobServiceClient, StorageSharedKeyCredential, } from "@azure/storage-blob";
+import {
+  AnonymousCredential,
+  BlobGenerateSasUrlOptions,
+  BlobSASPermissions,
+  BlobServiceClient,
+  StorageSharedKeyCredential,
+} from "@azure/storage-blob";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
 import { AdapterConfigAzureBlob } from "./types/adapter_azure_blob";
 import { getErrorMessage, parseUrl } from "./util";
 
@@ -49,8 +63,7 @@ export class AdapterAzureBlob extends AbstractAdapter {
     }
 
     if (!this.config.accountName && !this.config.connectionString) {
-      this._configError =
-        '[configError] Please provide at least a value for "accountName" or for "connectionString';
+      this._configError = '[configError] Please provide at least a value for "accountName" or for "connectionString';
       return;
     }
     if (typeof this.config.accountKey !== "undefined") {
@@ -281,7 +294,7 @@ export class AdapterAzureBlob extends AbstractAdapter {
       let readStream: undefined | Readable;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
         readStream = new Readable();
-        readStream._read = (): void => { }; // _read is required but you can noop it
+        readStream._read = (): void => {}; // _read is required but you can noop it
         readStream.push((params as FileBufferParams).buffer);
         readStream.push(null);
       } else if (typeof (params as FileStreamParams).stream !== "undefined") {
@@ -352,10 +365,7 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
-      const exists = await this._client
-        .getContainerClient(bucketName)
-        .getBlobClient(fileName)
-        .exists();
+      const exists = await this._client.getContainerClient(bucketName).getBlobClient(fileName).exists();
       return { value: exists, error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -387,9 +397,7 @@ export class AdapterAzureBlob extends AbstractAdapter {
         permissions = options.permissions;
       }
 
-      const blockBlobClient = this._client
-        .getContainerClient(bucketName)
-        .getBlockBlobClient(fileName);
+      const blockBlobClient = this._client.getContainerClient(bucketName).getBlockBlobClient(fileName);
       const url = await blockBlobClient.generateSasUrl({
         permissions: BlobSASPermissions.from(permissions),
         expiresOn: expires,

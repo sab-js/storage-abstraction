@@ -166,9 +166,7 @@ export interface IAdapter {
    * @param options additional options for creating a bucket such as access rights
    * @resolves `{value: "ok"}` or `{error: "the generated error message"}`
    */
-  createBucket(
-    ...args: [bucketName?: string, options?: Options] | [options?: Options]
-  ): Promise<ResultObject>;
+  createBucket(...args: [bucketName?: string, options?: Options] | [options?: Options]): Promise<ResultObject>;
 
   /**
    * @param bucketName: deletes all files in the bucket.
@@ -252,8 +250,7 @@ export interface IAdapter {
    */
   getFileAsStream(
     ...args:
-      | [bucketName: string, fileName: string, options?: StreamOptions]
-      | [fileName: string, options?: StreamOptions]
+      [bucketName: string, fileName: string, options?: StreamOptions] | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream>;
 
   /**
@@ -262,9 +259,7 @@ export interface IAdapter {
    * @param options
    */
   getPublicURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject>;
 
   /**
@@ -273,18 +268,14 @@ export interface IAdapter {
    * @param options e.g. { expiresIn: 3600 }
    */
   getSignedURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject>;
 
   /**
    * @param bucketName name of the bucket where the file is stored
    * @param fileName name of the file to be removed
    */
-  removeFile(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObject>;
+  removeFile(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObject>;
 
   /**
    * @param bucketName
@@ -300,9 +291,7 @@ export interface IAdapter {
    * @param fileName name of the file
    * @returns the size of the file in bytes
    */
-  sizeOf(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObjectNumber>;
+  sizeOf(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectNumber>;
 
   /**
    * @param bucketName name of the bucket
@@ -321,9 +310,7 @@ export interface IAdapter {
    * @param fileName name of the file
    * @returns boolean
    */
-  fileExists(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObjectBoolean>;
+  fileExists(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectBoolean>;
 
   /**
    * @param bucketName name of the bucket where the file is stored
@@ -332,8 +319,6 @@ export interface IAdapter {
    * @returns string presigned upload URL
    */
   getPresignedUploadURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject>;
 }

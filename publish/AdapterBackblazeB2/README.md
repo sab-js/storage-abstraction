@@ -16,11 +16,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  provider: Provider.B2,
-  applicationKey: "key",
-  applicationKeyId: "keyId",
-};
+const configuration = { provider: Provider.B2, applicationKey: "key", applicationKeyId: "keyId" };
 
 const storage = new Storage(configuration);
 
@@ -68,11 +64,7 @@ export interface AdapterConfigBackblazeB2 extends AdapterConfig {
 Examples with configuration object:
 
 ```typescript
-const s = new Storage({
-  provider: Provider.B2,
-  applicationKeyId: "your-key-id",
-  applicationKey: "your-key",
-});
+const s = new Storage({ provider: Provider.B2, applicationKeyId: "your-key-id", applicationKey: "your-key" });
 
 const s = new Storage({
   provider: Provider.B2,
@@ -99,10 +91,7 @@ You can also use the adapter standalone, without the need to create a Storage in
 ```typescript
 import { AdapterBackblazeB2 } from "@sab-js/adapter-backblaze-b2";
 
-const a = new AdapterBackblazeB2({
-  applicationKey: "key",
-  applicationKeyId: "keyId",
-});
+const a = new AdapterBackblazeB2({ applicationKey: "key", applicationKeyId: "keyId" });
 const r = await a.listBuckets();
 console.log(r);
 ```

@@ -8,10 +8,7 @@ import { getBucketProbe } from "../helpers/bucketExists";
 for (const scenario of getSuiteScenarios()) {
   describe(`[${scenario.id}] clear a bucket`, scenarioOptions(scenario), () => {
     const sab = useScenario(scenario);
-    const bucketName = useBucket(sab, scenario, {
-      "image1.jpg": "image1.jpg",
-      "subdir/image2.jpg": "image2.jpg",
-    });
+    const bucketName = useBucket(sab, scenario, { "image1.jpg": "image1.jpg", "subdir/image2.jpg": "image2.jpg" });
 
     it("removes all files and keeps the bucket", async () => {
       assert.equal(ok(await sab.storage.clearBucket(bucketName)), "ok");

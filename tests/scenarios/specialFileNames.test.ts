@@ -1,12 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { ok } from "../helpers/ok";
-import {
-  getSuiteScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 import { streamToBuffer } from "../helpers/streamToBuffer";
 
 // file names with spaces, nested directories, non-ASCII characters and characters that need
@@ -35,13 +30,7 @@ for (const scenario of getSuiteScenarios()) {
 
     for (const name of names) {
       it(`adds, reads and removes "${name}"`, async () => {
-        ok(
-          await sab.storage.addFileFromBuffer({
-            bucketName,
-            buffer: Buffer.from(name),
-            targetPath: name,
-          })
-        );
+        ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from(name), targetPath: name }));
         assert.equal(ok(await sab.storage.fileExists(bucketName, name)), true);
         const listed = ok(await sab.storage.listFiles(bucketName)).map(([n]) => n);
         assert.ok(listed.includes(name), `listFiles returned ${JSON.stringify(listed)}`);

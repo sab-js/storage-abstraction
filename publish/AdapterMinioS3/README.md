@@ -15,13 +15,10 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 
 MinIO also has a native API. You can use [this adapter](https://www.npmjs.com/package/@sab-js/adapter-minio) if you want to use the native API.
 
-
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  provider: Provider.MINIO_S3,
-};
+const configuration = { provider: Provider.MINIO_S3 };
 
 const storage = new Storage(configuration);
 
@@ -59,18 +56,15 @@ The type of the configuration object for this adapter:
 
 ```typescript
 export interface AdapterConfigS3 extends AdapterConfig {
-  region?: string; 
+  region?: string;
   endpoint: string; // mandatory
-  credentials?: {
-    accessKeyId: string;
-    secretAccessKey: string;
-  };
+  credentials?: { accessKeyId: string; secretAccessKey: string };
   accessKeyId: string;
   secretAccessKey: string;
 }
 ```
 
-Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object. 
+Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object.
 
 Also note that `accessKeyId`, `secretAccessKey` and `endpoint` are mandatory!
 
@@ -84,16 +78,16 @@ Examples with configuration object:
 // MinIO S3 compatible
 const s = new Storage({
   provider: Provider.MINIO_S3,
-  accessKeyId: 'access-key',
-  secretAccessKey: 'secret-key',
+  accessKeyId: "access-key",
+  secretAccessKey: "secret-key",
   endpoint: "https://play.min.io/",
   region: "us-east-1",
 });
 
 const s = new Storage({
   provider: Provider.MINIO_S3,
-  accessKeyId: 'access-key',
-  secretAccessKey: 'secret-key',
+  accessKeyId: "access-key",
+  secretAccessKey: "secret-key",
   endpoint: "https://play.min.io/",
   region: "eu-east-1",
   bucketName: "the-buck",
@@ -103,13 +97,9 @@ const s = new Storage({
 Example with configuration url:
 
 ```typescript
-const s = new Storage(
-  "s3://access-key:secret-key?endpoint=https://play.min.io/&region=us-east-1"
-);
+const s = new Storage("s3://access-key:secret-key?endpoint=https://play.min.io/&region=us-east-1");
 
-const s = new Storage(
-  "s3://access-key:secret-key@the-buck?endpoint=https://play.min.io/&region=us-east-1"
-);
+const s = new Storage("s3://access-key:secret-key@the-buck?endpoint=https://play.min.io/&region=us-east-1");
 ```
 
 It is mandatory to set a value for `region` you can also set the region using the `AWS_REGION` environment variable. So far, the only valid value is "us-east-1"
@@ -131,4 +121,3 @@ console.log(r);
 ## API
 
 For a complete description of the Adapter API see [this part](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api) documentation of the Storage Abstraction package readme.
-

@@ -17,9 +17,7 @@ for (const scenario of getSuiteScenarios()) {
     });
 
     it("returns an error for a bucket that doesn't exist", async () => {
-      const r = await sab.storage.getPublicURL(`${bucketName}-missing`, "image1.jpg", {
-        noCheck: true,
-      });
+      const r = await sab.storage.getPublicURL(`${bucketName}-missing`, "image1.jpg", { noCheck: true });
       assert.notEqual(r.error, null);
       assert.equal(r.value, null);
     });

@@ -100,10 +100,7 @@ export abstract class AbstractAdapter implements IAdapter {
 
   // Uses the selected bucket if no name is passed. With `checkIfExists` also checks if the
   // bucket exists; this is the only place that returns an error for a missing bucket.
-  private async checkBucket(
-    name: undefined | string,
-    checkIfExists: boolean = true
-  ): Promise<BucketCheck> {
+  private async checkBucket(name: undefined | string, checkIfExists: boolean = true): Promise<BucketCheck> {
     const configError = this.getConfigError();
     if (configError !== null) {
       return { bucketName: null, error: configError };
@@ -143,10 +140,7 @@ export abstract class AbstractAdapter implements IAdapter {
   // For the functions that operate on an existing file: parses the arguments, checks the
   // bucket and checks the file. By default the option `checkIfBucketExists` decides if the
   // bucket is checked.
-  private async checkBucketAndFile(
-    args: Array<unknown>,
-    checkIfBucketExists?: boolean
-  ): Promise<FileCheck> {
+  private async checkBucketAndFile(args: Array<unknown>, checkIfBucketExists?: boolean): Promise<FileCheck> {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { ...parsed, bucketName: null, error: parsed.error };
@@ -185,10 +179,7 @@ export abstract class AbstractAdapter implements IAdapter {
 
   protected abstract _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject>;
 
-  protected abstract _fileExists(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectBoolean>;
+  protected abstract _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean>;
 
   protected abstract _getFileAsStream(
     bucketName: string,
@@ -196,17 +187,9 @@ export abstract class AbstractAdapter implements IAdapter {
     options: StreamOptions
   ): Promise<ResultObjectStream>;
 
-  protected abstract _getPublicURL(
-    bucketName: string,
-    fileName: string,
-    options: Options
-  ): Promise<ResultObject>;
+  protected abstract _getPublicURL(bucketName: string, fileName: string, options: Options): Promise<ResultObject>;
 
-  protected abstract _getSignedURL(
-    bucketName: string,
-    fileName: string,
-    options: Options
-  ): Promise<ResultObject>;
+  protected abstract _getSignedURL(bucketName: string, fileName: string, options: Options): Promise<ResultObject>;
 
   protected abstract _removeFile(bucketName: string, fileName: string): Promise<ResultObject>;
 
@@ -311,29 +294,20 @@ export abstract class AbstractAdapter implements IAdapter {
     return this._listFiles(bucketName, numFiles);
   }
 
-  public async addFile(
-    params: FilePathParams | FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  public async addFile(params: FilePathParams | FileBufferParams | FileStreamParams): Promise<ResultObject> {
     const parsed = parseFileArgs(params.bucketName, params.targetPath, params.options);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
     const { options } = parsed;
-    const { bucketName, error } = await this.checkBucket(
-      parsed.bucketName,
-      shouldCheckIfBucketExists(options)
-    );
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(options));
     if (error !== null) {
       return { value: null, error };
     }
 
     // a file from a path is passed to the provider as a stream
     if (typeof (params as FilePathParams).origPath !== "string") {
-      return this._addFile({
-        ...(params as FileBufferParams | FileStreamParams),
-        bucketName,
-        options,
-      });
+      return this._addFile({ ...(params as FileBufferParams | FileStreamParams), bucketName, options });
     }
 
     const { origPath } = params as FilePathParams;
@@ -370,8 +344,7 @@ export abstract class AbstractAdapter implements IAdapter {
 
   public async getFileAsStream(
     ...args:
-      | [bucketName: string, fileName: string, options?: StreamOptions]
-      | [fileName: string, options?: StreamOptions]
+      [bucketName: string, fileName: string, options?: StreamOptions] | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream> {
     const { bucketName, fileName, options, error } = await this.checkBucketAndFile(args);
     if (error !== null) {
@@ -381,9 +354,7 @@ export abstract class AbstractAdapter implements IAdapter {
   }
 
   public async getPublicURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     const { bucketName, fileName, options, error } = await this.checkBucketAndFile(args);
     if (error !== null) {
@@ -405,9 +376,7 @@ export abstract class AbstractAdapter implements IAdapter {
   }
 
   public async getSignedURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     const { bucketName, fileName, options, error } = await this.checkBucketAndFile(args);
     if (error !== null) {
@@ -440,9 +409,7 @@ export abstract class AbstractAdapter implements IAdapter {
     return this._fileExists(bucketName, parsed.fileName);
   }
 
-  public async removeFile(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
-  ): Promise<ResultObject> {
+  public async removeFile(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObject> {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
@@ -466,9 +433,7 @@ export abstract class AbstractAdapter implements IAdapter {
   }
 
   public async getPresignedUploadURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject> {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {

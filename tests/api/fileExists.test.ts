@@ -7,10 +7,7 @@ import { useBucket } from "../helpers/useBucket";
 for (const scenario of getSuiteScenarios()) {
   describe(`[${scenario.id}] check if a file exists`, scenarioOptions(scenario), () => {
     const sab = useScenario(scenario);
-    const bucketName = useBucket(sab, scenario, {
-      "image1.jpg": "image1.jpg",
-      "subdir/image2.jpg": "image2.jpg",
-    });
+    const bucketName = useBucket(sab, scenario, { "image1.jpg": "image1.jpg", "subdir/image2.jpg": "image2.jpg" });
 
     it("returns true for an existing file", async () => {
       assert.equal(ok(await sab.storage.fileExists(bucketName, "image1.jpg")), true);

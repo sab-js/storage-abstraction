@@ -37,12 +37,7 @@ export type ConfigScenario = {
   // skipped with the reason given here
   // (publicBuckets: creating a public bucket, bucketIsPublic: checking if a bucket is public,
   // expiredUrls: rejecting a signed or presigned upload url after it has expired)
-  limitations?: {
-    signedUrls?: string;
-    publicBuckets?: string;
-    bucketIsPublic?: string;
-    expiredUrls?: string;
-  };
+  limitations?: { signedUrls?: string; publicBuckets?: string; bucketIsPublic?: string; expiredUrls?: string };
   // lazy, so that env vars are read when the scenario runs
   config: () => StorageAdapterConfig | string;
 };
@@ -111,8 +106,7 @@ const siloUser = "minioadmin";
 const siloPassword = "minioadmin";
 // well-known Azurite development account, see https://github.com/Azure/Azurite#default-storage-account
 const azuriteAccountName = "devstoreaccount1";
-const azuriteAccountKey =
-  "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
+const azuriteAccountKey = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==";
 const azuriteConnectionString = `DefaultEndpointsProtocol=http;AccountName=${azuriteAccountName};AccountKey=${azuriteAccountKey};BlobEndpoint=${azuriteEndpoint}/${azuriteAccountName};`;
 
 // The S3 adapters use virtual-hosted style urls (bucket.host) by default, which S3Mock doesn't
@@ -186,10 +180,7 @@ const emulators: Array<ConfigScenario> = [
     provider: Provider.AZURE,
     target: "emulator",
     default: true,
-    config: () => ({
-      provider: Provider.AZURE,
-      connectionString: azuriteConnectionString,
-    }),
+    config: () => ({ provider: Provider.AZURE, connectionString: azuriteConnectionString }),
   },
   {
     id: "azure:account-key",
@@ -282,12 +273,7 @@ const azureAccount = ["AZURE_STORAGE_ACCOUNT_NAME", "AZURE_STORAGE_ACCOUNT_KEY"]
 
 // The ways azure:entra-id can log in with DefaultAzureCredential; the env vars of the first two
 // are read by the Azure SDK itself, see AMBIENT_ENV.
-const azureEntraIdEnv = [
-  "AZURE_TENANT_ID",
-  "AZURE_CLIENT_ID",
-  "AZURE_CLIENT_SECRET",
-  "AZURE_FEDERATED_TOKEN_FILE",
-];
+const azureEntraIdEnv = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET", "AZURE_FEDERATED_TOKEN_FILE"];
 function azureEntraIdLogin(): string | null {
   const clientSecret = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_CLIENT_SECRET"];
   const federatedToken = ["AZURE_TENANT_ID", "AZURE_CLIENT_ID", "AZURE_FEDERATED_TOKEN_FILE"];
@@ -384,10 +370,7 @@ const services: Array<ConfigScenario> = [
     provider: Provider.AZURE,
     target: "real",
     requires: ["AZURE_STORAGE_CONNECTION_STRING"],
-    config: () => ({
-      provider: Provider.AZURE,
-      connectionString: env.AZURE_STORAGE_CONNECTION_STRING,
-    }),
+    config: () => ({ provider: Provider.AZURE, connectionString: env.AZURE_STORAGE_CONNECTION_STRING }),
   },
   {
     // an account SAS token for the blob service; the tests create and delete containers, so it
@@ -451,9 +434,7 @@ const services: Array<ConfigScenario> = [
     target: "real",
     requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
     config: () => {
-      const key = JSON.parse(
-        fs.readFileSync(env.GOOGLE_APPLICATION_CREDENTIALS as string, "utf-8")
-      );
+      const key = JSON.parse(fs.readFileSync(env.GOOGLE_APPLICATION_CREDENTIALS as string, "utf-8"));
       return {
         provider: Provider.GS,
         projectId: key.project_id,

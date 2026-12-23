@@ -98,11 +98,7 @@ async function copy(): Promise<string> {
       //   );
       // }
 
-      if (
-        ["AdapterMinioS3", "AdapterCubbitS3", "AdapterBackblazeS3", "AdapterCloudflareS3"].indexOf(
-          val
-        ) !== -1
-      ) {
+      if (["AdapterMinioS3", "AdapterCubbitS3", "AdapterBackblazeS3", "AdapterCloudflareS3"].indexOf(val) !== -1) {
         acc.push(
           fs.promises.copyFile(
             path.join(...buildPath, `AdapterAmazonS3.${ext}`),
@@ -126,10 +122,7 @@ async function copy(): Promise<string> {
       );
 
       acc.push(
-        fs.promises.copyFile(
-          path.join(...buildPath, `util.${ext}`),
-          path.join("publish", val, "dist", `util.${ext}`)
-        )
+        fs.promises.copyFile(path.join(...buildPath, `util.${ext}`), path.join("publish", val, "dist", `util.${ext}`))
       );
 
       // the argument parsing that AbstractAdapter uses

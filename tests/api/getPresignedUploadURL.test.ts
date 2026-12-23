@@ -32,11 +32,7 @@ async function upload(
       return fetch(url, { method: "POST", body: form });
     }
     case Provider.AZURE:
-      return fetch(url, {
-        method: "PUT",
-        body: new Uint8Array(body),
-        headers: { "x-ms-blob-type": "BlockBlob" },
-      });
+      return fetch(url, { method: "PUT", body: new Uint8Array(body), headers: { "x-ms-blob-type": "BlockBlob" } });
     // the native B2 API: an upload url with an authorization token
     case Provider.B2:
     case Provider.B2F:
@@ -97,9 +93,7 @@ for (const scenario of getSuiteScenarios()) {
         async () => {
           const fileName = "expired.jpg";
           const body = await fs.promises.readFile(dataPath("image1.jpg"));
-          const value = ok(
-            await sab.storage.getPresignedUploadURL(bucketName, fileName, { expiresIn: 1 })
-          );
+          const value = ok(await sab.storage.getPresignedUploadURL(bucketName, fileName, { expiresIn: 1 }));
           await waitABit(3000);
           const response = await upload(scenario.provider, value, fileName, body);
           assert.equal(response.ok, false, `HTTP ${response.status}`);

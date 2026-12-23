@@ -230,10 +230,7 @@ const p = {
   host: "the-buck",
   port: null,
   path: "path/to/object",
-  searchParams: {
-    region: "auto",
-    option2: "value2",
-  },
+  searchParams: { region: "auto", option2: "value2" },
 };
 
 // AdapterConfigAmazonS3
@@ -324,27 +321,11 @@ const p = {
 
 // only protocol
 const u = "aws://";
-const p = {
-  protocol: "aws",
-  username: null,
-  password: null,
-  host: null,
-  port: null,
-  path: null,
-  searchParams: null,
-};
+const p = { protocol: "aws", username: null, password: null, host: null, port: null, path: null, searchParams: null };
 
 // absolutely bare
 const u = "aws";
-const p = {
-  protocol: "aws",
-  username: null,
-  password: null,
-  host: null,
-  port: null,
-  path: null,
-  searchParams: null,
-};
+const p = { protocol: "aws", username: null, password: null, host: null, port: null, path: null, searchParams: null };
 ```
 
 ### How bucketName is used
@@ -509,11 +490,7 @@ This method is particularly handy if you need to make API calls that are not imp
 const storage = new Storage(config);
 const client = storage.getServiceClient(); // returns an instance of AWS S3Client
 
-const input = {
-  Bucket: "destinationbucket",
-  CopySource: "/sourcebucket/HappyFace.jpg",
-  Key: "HappyFaceCopy.jpg",
-};
+const input = { Bucket: "destinationbucket", CopySource: "/sourcebucket/HappyFace.jpg", Key: "HappyFaceCopy.jpg" };
 const command = new CopyObjectCommand(input);
 const response = await client.send(command);
 ```
@@ -560,10 +537,7 @@ listBuckets(): Promise<ResultObjectBuckets>
 return type:
 
 ```typescript
-export type ResultObjectBuckets = {
-  value: Array<string> | null;
-  error: string | null;
-};
+export type ResultObjectBuckets = { value: Array<string> | null; error: string | null };
 ```
 
 Returns an array with the names of all buckets in the storage.
@@ -586,10 +560,7 @@ listFiles(...args:
 return type:
 
 ```typescript
-export type ResultObjectFiles = {
-  error: string | null;
-  value: Array<[string, number]> | null;
-};
+export type ResultObjectFiles = { error: string | null; value: Array<[string, number]> | null };
 ```
 
 Returns a list of all files in the bucket; for each file a tuple is returned: the first value is the path and the second value is the size of the file. If the call succeeds the `value` key will hold an array of tuples.
@@ -607,10 +578,7 @@ bucketIsPublic(bucketName?: string): Promise<ResultObjectBoolean>;
 return type:
 
 ```typescript
-export type ResultObjectBoolean = {
-  error: string | null;
-  value: boolean | null;
-};
+export type ResultObjectBoolean = { error: string | null; value: boolean | null };
 ```
 
 Check if the bucket is publicly accessible.
@@ -635,10 +603,7 @@ bucketExists(bucketName?: string): Promise<ResultObjectBoolean>;
 return type:
 
 ```typescript
-export type ResultObjectBoolean = {
-  error: string | null;
-  value: boolean | null;
-};
+export type ResultObjectBoolean = { error: string | null; value: boolean | null };
 ```
 
 Check whether a bucket exists or not. If the call succeeds the `value` key will hold a boolean value.
@@ -659,10 +624,7 @@ fileExists(...args:
 return type:
 
 ```typescript
-export type ResultObjectBoolean = {
-  error: string | null;
-  value: boolean | null;
-};
+export type ResultObjectBoolean = { error: string | null; value: boolean | null };
 ```
 
 Check whether a file exists or not. If the call succeeds the `value` key will hold a boolean value.
@@ -726,9 +688,7 @@ Fails if the bucket already exists. This is done because bucket names must be gl
 >   bucketName: "test",
 >   origPath: "path/to/your/file.ext",
 >   targetPath: "new-name.ext",
->   options: {
->     ACL: "public-read",
->   },
+>   options: { ACL: "public-read" },
 > });
 > ```
 >
@@ -952,10 +912,7 @@ getPresignedUploadURL(
 Options:
 
 ```typescript
-type Options = {
-  expiresIn?: number;
-  [id: string]: any;
-};
+type Options = { expiresIn?: number; [id: string]: any };
 ```
 
 return type:
@@ -986,10 +943,7 @@ const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
     { acl: "private" }, // if using ACLs
     ["starts-with", "$x-amz-meta-user", ""], // force certain metadata fields
   ],
-  fields: {
-    "x-amz-server-side-encryption": "AES256",
-    acl: "bucket-owner-full-control",
-  },
+  fields: { "x-amz-server-side-encryption": "AES256", acl: "bucket-owner-full-control" },
 });
 
 // Process the result in Node 18+ using Node native fetch and FormData:
@@ -1005,10 +959,7 @@ Object.entries((r.value as any).fields).forEach(([field, value]) => {
 });
 form.append("file", new Blob([fileBuffer]), fileName);
 
-response = await fetch(url, {
-  method: "POST",
-  body: form,
-});
+response = await fetch(url, { method: "POST", body: form });
 ```
 
 #### Azure Blob
@@ -1017,11 +968,7 @@ response = await fetch(url, {
 const r = await storage.getPresignedUploadURL("the-bucket", "test.jpg", {
   expiresIn: 3600, // seconds, default 300
   startsAt: -60, // seconds, default -60
-  permissions: {
-    add: true,
-    create: true,
-    write: true,
-  },
+  permissions: { add: true, create: true, write: true },
 });
 
 // Process the result in Node 18+ using Node native fetch PUT:
@@ -1031,13 +978,7 @@ const {
 } = r;
 const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 
-response = await fetch(url, {
-  method: "PUT",
-  body: fileBuffer,
-  headers: {
-    "x-ms-blob-type": "BlockBlob",
-  },
-});
+response = await fetch(url, { method: "PUT", body: fileBuffer, headers: { "x-ms-blob-type": "BlockBlob" } });
 ```
 
 #### Backblaze B2 (native API)
@@ -1111,9 +1052,7 @@ const fileBuffer = fs.readFileSync("./tests/data/image1.jpg");
 response = await fetch(url, {
   method: "PUT",
   body: fileBuffer,
-  headers: {
-    "Content-Type": "application/octet-stream",
-  },
+  headers: { "Content-Type": "application/octet-stream" },
 });
 ```
 
@@ -1140,10 +1079,7 @@ type Options {
 return type:
 
 ```typescript
-export type ResultObject = {
-  value: string | null;
-  error: string | null;
-};
+export type ResultObject = { value: string | null; error: string | null };
 ```
 
 Returns the public url of the file. Returns an error if the bucket is not public.
@@ -1165,11 +1101,7 @@ Although Cloudflare R2 is a S3 compatible storage, this method cannot return a p
 For the local adapter you can use the key `withoutDirectory` in the options object:
 
 ```typescript
-const s = new Storage({
-  provider: Provider.LOCAL,
-  directory: "./your_working_dir/sub_dir",
-  bucketName: "bucketName",
-});
+const s = new Storage({ provider: Provider.LOCAL, directory: "./your_working_dir/sub_dir", bucketName: "bucketName" });
 
 const url1 = getPublicURL("bucketName", "fileName.jpg");
 // your_working_dir/sub_dir/bucketName/fileName.jpg
@@ -1201,10 +1133,7 @@ export Options {
 return type:
 
 ```typescript
-export type ResultObject = {
-  value: string | null;
-  error: string | null;
-};
+export type ResultObject = { value: string | null; error: string | null };
 ```
 
 Returns a signed url of the file.
@@ -1240,10 +1169,7 @@ export interface StreamOptions extends Options {
 return type:
 
 ```typescript
-export type ResultObjectStream = {
-  value: Readable | null;
-  error: string | null;
-};
+export type ResultObjectStream = { value: Readable | null; error: string | null };
 ```
 
 Returns a file in the storage as a readable stream. You can pass in extra options. If you use the keys `start` and/or `end` only the bytes between `start` and `end` of the file will be returned.
@@ -1310,10 +1236,7 @@ sizeOf(...args:
 return type:
 
 ```typescript
-export type ResultObjectNumber = {
-  error: string | null;
-  value: number | null;
-};
+export type ResultObjectNumber = { error: string | null; value: number | null };
 ```
 
 Returns the size of a file.

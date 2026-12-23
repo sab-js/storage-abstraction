@@ -2,12 +2,7 @@ import { suite, test, after } from "node:test";
 import assert from "node:assert/strict";
 import { ok } from "../helpers/ok";
 import { getBucketProbe } from "../helpers/bucketExists";
-import {
-  getSuiteScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 for (const scenario of getSuiteScenarios()) {
   suite(`[${scenario.id}] create a new bucket`, scenarioOptions(scenario), () => {

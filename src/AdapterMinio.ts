@@ -3,7 +3,15 @@ import { Readable } from "stream";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
 import { AdapterConfigMinio } from "./types/adapter_minio";
 import { getErrorMessage, parseUrl } from "./util";
 
@@ -22,13 +30,7 @@ export class AdapterMinio extends AbstractAdapter {
       if (value === null) {
         this._configError = `[configError] ${error}`;
       } else {
-        const {
-          protocol: provider,
-          username: accessKey,
-          password: secretKey,
-          host: bucketName,
-          searchParams,
-        } = value;
+        const { protocol: provider, username: accessKey, password: secretKey, host: bucketName, searchParams } = value;
 
         // keep the other query parameters (port, useSSL, region); they are converted below
         const { endPoint, ...options } = searchParams ?? {};
@@ -353,7 +355,7 @@ export class AdapterMinio extends AbstractAdapter {
     return this._config as AdapterConfigMinio;
   }
 
-  override  getConfig(): AdapterConfigMinio {
+  override getConfig(): AdapterConfigMinio {
     return this._config as AdapterConfigMinio;
   }
 
@@ -361,7 +363,7 @@ export class AdapterMinio extends AbstractAdapter {
     return this._client as Minio.Client;
   }
 
-  override  getServiceClient(): Minio.Client {
+  override getServiceClient(): Minio.Client {
     return this._client as Minio.Client;
   }
 }

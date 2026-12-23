@@ -18,9 +18,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  provider: Provider.S3,
-};
+const configuration = { provider: Provider.S3 };
 
 const storage = new Storage(configuration);
 
@@ -60,10 +58,7 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigAmazonS3 extends AdapterConfig {
   region?: string;
   endpoint?: string;
-  credentials?: {
-    accessKeyId?: string;
-    secretAccessKey?: string;
-  };
+  credentials?: { accessKeyId?: string; secretAccessKey?: string };
   accessKeyId?: string;
   secretAccessKey?: string;
 }
@@ -77,16 +72,16 @@ Examples with configuration object:
 // Cubbit S3 compatible
 const s = new Storage({
   provider: Provider.S3,
-  accessKeyId: 'your-key-id',
-  secretAccessKey: 'your-secret',
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.cubbit.eu/",
   region: "eu-west-1",
 });
 
 const s = new Storage({
   provider: Provider.S3,
-  accessKeyId: 'your-key-id',
-  secretAccessKey: 'your-secret',
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.cubbit.eu/",
   region: "eu-west-1",
   bucketName: "the-buck",
@@ -97,13 +92,9 @@ Same example with configuration url:
 
 ```typescript
 // Cubbit S3 compatible
-const s = new Storage(
-  "s3://your-key-id:your-access-key?endpoint=https://s3.cubbit.eu/&region=auto"
-);
+const s = new Storage("s3://your-key-id:your-access-key?endpoint=https://s3.cubbit.eu/&region=auto");
 
-const s = new Storage(
-  "s3://your-key-id:your-access-key@the-buck?endpoint=https://s3.cubbit.eu/&region=auto"
-);
+const s = new Storage("s3://your-key-id:your-access-key@the-buck?endpoint=https://s3.cubbit.eu/&region=auto");
 ```
 
 For more information about configuration urls please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#configuration-url).
@@ -132,7 +123,7 @@ AWS_REGION="eu-west-1"
 
 Note that this does _not_ work for S3 compatible services because the AWS SDK doesn't read the endpoint from environment variables.
 
-<!-- 
+<!--
 Also, if you pass a value for `endpoint` in the config, for some reason AWS SDK does not read the environment variables `AWS_REGION` `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` anymore.
 -->
 
@@ -140,8 +131,8 @@ So for S3 compatible services setting a value for `endpoint`, `accessKeyId` and 
 
 For S3 compatible services `region` is mandatory as well but you don't have to pass this in the config because AWS SDK always reads the `AWS_REGION` environment variable if no value is provided in the config. Note that the names of the regions may differ from service to service, see below.
 
->[!NOTE]
->Typically you do not need specify a value for `endpoint` if you use this adapter to connect to Amazon S3.
+> [!NOTE]
+> Typically you do not need specify a value for `endpoint` if you use this adapter to connect to Amazon S3.
 
 ### S3 Compatible Storage
 
@@ -152,7 +143,7 @@ Cloudflare R2, Backblaze B2, Cubbit and MinIO are supported S3 compatible servic
 ```typescript
 const s = new Storage({
   provider: Provider.S3,
-  region: 'auto',
+  region: "auto",
   endpoint: R2_ENDPOINT,
   accessKeyId: R2_ACCESS_KEY,
   secretAccessKey: R2_SECRET_KEY,
@@ -204,14 +195,14 @@ console.log(r);
 
 Not all S3 compatible cloud services support all Amazon S3 features. Therefor some API methods of the Amazon S3 adapter have limitations when used to access S3 compatible services:
 
-| API method | Service  | Remarks |
-| ---| ---| ---|
-|  `createBucket` | Cloudflare R2| Use web console to make bucket public|
-|   | Backblaze|Use web console to make bucket public|
-|  `bucketIsPublic` | Cloudflare R2|N/A|
-|   | Cubbit|N/A|
-|  `getPublicURL` | Cloudflare R2|N/A|
-|   | Cubbit|Only with options `{noCheck: true}`|
+| API method       | Service       | Remarks                               |
+| ---------------- | ------------- | ------------------------------------- |
+| `createBucket`   | Cloudflare R2 | Use web console to make bucket public |
+|                  | Backblaze     | Use web console to make bucket public |
+| `bucketIsPublic` | Cloudflare R2 | N/A                                   |
+|                  | Cubbit        | N/A                                   |
+| `getPublicURL`   | Cloudflare R2 | N/A                                   |
+|                  | Cubbit        | Only with options `{noCheck: true}`   |
 
 ## API
 

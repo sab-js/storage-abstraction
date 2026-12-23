@@ -47,9 +47,7 @@ for (const scenario of getSuiteScenarios()) {
         "returns a url that doesn't give the file after it has expired",
         { skip: scenario.limitations?.expiredUrls },
         async () => {
-          const url = ok(
-            await sab.storage.getSignedURL(bucketName, "image1.jpg", { expiresIn: 1 })
-          );
+          const url = ok(await sab.storage.getSignedURL(bucketName, "image1.jpg", { expiresIn: 1 }));
           await waitABit(3000);
           const response = await fetch(url);
           assert.equal(response.ok, false, `HTTP ${response.status}`);

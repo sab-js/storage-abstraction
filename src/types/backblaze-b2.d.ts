@@ -153,31 +153,21 @@ declare module "backblaze-b2" {
     listFileVersions(opts: ListFileVersionsOpts): Promise<StandardApiResponse>;
 
     listParts(opts: ListPartsOpts): Promise<StandardApiResponse>;
-    hideFile(
-      opts: { bucketId: string; fileName: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    hideFile(opts: { bucketId: string; fileName: string } & CommonArgs): Promise<StandardApiResponse>;
     getFileInfo(opts: { fileId: string } & CommonArgs): Promise<StandardApiResponse>;
     getDownloadAuthorization(opts: GetDownloadAuthorizationOpts): Promise<StandardApiResponse>;
     downloadFileByName(opts: DownlaodFileByNameOpts): Promise<StandardApiResponse>;
     downloadFileById(opts: { fileId: string } & DownloadFileOpts): Promise<StandardApiResponse>;
-    deleteFileVersion(
-      opts: { fileId: string; fileName: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
-    startLargeFile(
-      opts: { bucketId: string; fileName: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    deleteFileVersion(opts: { fileId: string; fileName: string } & CommonArgs): Promise<StandardApiResponse>;
+    startLargeFile(opts: { bucketId: string; fileName: string } & CommonArgs): Promise<StandardApiResponse>;
     getUploadPartUrl(opts: { fileId: string } & CommonArgs): Promise<StandardApiResponse>;
     uploadPart(opts: UploadPartOpts): Promise<StandardApiResponse>;
-    finishLargeFile(
-      opts: { fileId: string; partSha1Array: string[] } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    finishLargeFile(opts: { fileId: string; partSha1Array: string[] } & CommonArgs): Promise<StandardApiResponse>;
     cancelLargeFile(opts: { fileId: string } & CommonArgs): Promise<StandardApiResponse>;
 
     createKey(opts: CreateKeyOpts): Promise<StandardApiResponse>;
     deleteKey(opts: { applicationKeyId: string } & CommonArgs): Promise<StandardApiResponse>;
-    listKeys(
-      opts: { maxKeyCount: number; startApplicationKeyId: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    listKeys(opts: { maxKeyCount: number; startApplicationKeyId: string } & CommonArgs): Promise<StandardApiResponse>;
   }
 
   export default B2;

@@ -3,12 +3,7 @@ import assert from "node:assert/strict";
 import { dataPath } from "../helpers/paths";
 import { ok } from "../helpers/ok";
 import { getBucketProbe } from "../helpers/bucketExists";
-import {
-  getSuiteScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 for (const scenario of getSuiteScenarios()) {
   describe(`[${scenario.id}] delete a bucket`, scenarioOptions(scenario), () => {
@@ -25,13 +20,7 @@ for (const scenario of getSuiteScenarios()) {
     it("deletes a bucket that still contains files", async () => {
       const bucketName = uniqueBucketName(scenario);
       ok(await sab.storage.createBucket(bucketName));
-      ok(
-        await sab.storage.addFileFromPath({
-          bucketName,
-          origPath: dataPath("image1.jpg"),
-          targetPath: "image1.jpg",
-        })
-      );
+      ok(await sab.storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath: "image1.jpg" }));
       ok(await sab.storage.deleteBucket(bucketName));
       assert.equal(await getBucketProbe(sab.storage).exists(bucketName), false);
     });

@@ -156,10 +156,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
-    return {
-      value: { ...options, authClient, projectId: options.projectId ?? key.project_id },
-      error: null,
-    };
+    return { value: { ...options, authClient, projectId: options.projectId ?? key.project_id }, error: null };
   }
 
   // protected, called by methods of public API via AbstractAdapter
@@ -230,12 +227,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     const expires = exp.valueOf();
     try {
       const file = this._client.bucket(bucketName).file(decodeURI(fileName));
-      const url = (
-        await file.getSignedUrl({
-          action: "read",
-          expires,
-        })
-      )[0];
+      const url = (await file.getSignedUrl({ action: "read", expires }))[0];
       return { value: url, error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -251,17 +243,11 @@ export class AdapterGoogleCloud extends AbstractAdapter {
       const file = this._client.bucket(bucketName).file(fileName);
       return { value: file.createReadStream(options as object), error: null };
     } catch (e) {
-      return {
-        value: null,
-        error: getErrorMessage(e),
-      };
+      return { value: null, error: getErrorMessage(e) };
     }
   }
 
-  protected override async _removeFile(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObject> {
+  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
     try {
       const file = this._client.bucket(bucketName).file(fileName);
       await this._client.bucket(bucketName).file(fileName).delete();
@@ -278,10 +264,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
       let isPublic = false;
       for (let i = 0; i < policy.bindings.length; i++) {
         const element = policy.bindings[i];
-        if (
-          element.role === "roles/storage.legacyBucketReader" &&
-          element.members.includes("allUsers")
-        ) {
+        if (element.role === "roles/storage.legacyBucketReader" && element.members.includes("allUsers")) {
           isPublic = true;
           break;
         }
@@ -292,9 +275,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(
-    params: FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
     try {
       let readStream: Readable;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
@@ -306,9 +287,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
         readStream = (params as FileStreamParams).stream;
       }
 
-      const file = this._client
-        .bucket(params.bucketName as string)
-        .file(params.targetPath, params.options);
+      const file = this._client.bucket(params.bucketName as string).file(params.targetPath, params.options);
       const writeStream = file.createWriteStream(params.options);
       return new Promise((resolve) => {
         readStream
@@ -328,32 +307,20 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(
-    bucketName: string,
-    numFiles: number
-  ): Promise<ResultObjectFiles> {
+  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
     try {
       const data = await this._client.bucket(bucketName).getFiles();
-      let files: Array<[string, number]> = data[0].map((f) => [
-        f.name,
-        parseInt(f.metadata.size as string, 10),
-      ]);
+      let files: Array<[string, number]> = data[0].map((f) => [f.name, parseInt(f.metadata.size as string, 10)]);
       if (typeof numFiles === "number") {
         files = files.slice(0, numFiles);
       }
-      return {
-        value: files,
-        error: null,
-      };
+      return { value: files, error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
   }
 
-  protected override async _sizeOf(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
     try {
       const file = this._client.bucket(bucketName).file(fileName);
       const [metadata] = await file.getMetadata();
@@ -372,10 +339,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     }
   }
 
-  protected override async _fileExists(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
       const data = await this._client.bucket(bucketName).file(fileName).exists();
       // console.log(data);
@@ -421,22 +385,14 @@ export class AdapterGoogleCloud extends AbstractAdapter {
         version = options.version;
       }
       if (version !== "v2" && version !== "v4") {
-        return {
-          value: null,
-          error: `${version} is not valid: version must be either 'v2' or 'v4'`,
-        };
+        return { value: null, error: `${version} is not valid: version must be either 'v2' or 'v4'` };
       }
 
       let action: "write" | "read" | "delete" | "resumable" = "write";
       if (typeof options.action !== "undefined") {
         action = options.action;
       }
-      if (
-        action !== "write" &&
-        action !== "read" &&
-        action !== "delete" &&
-        action !== "resumable"
-      ) {
+      if (action !== "write" && action !== "read" && action !== "delete" && action !== "resumable") {
         return {
           value: null,
           error: `${action} is not valid: action must be either 'write', 'read', 'delete' or 'resumable'`,
@@ -448,12 +404,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
         contentType = options.contentType;
       }
 
-      const config: GetSignedUrlConfig = {
-        version,
-        action,
-        expires,
-        contentType,
-      };
+      const config: GetSignedUrlConfig = { version, action, expires, contentType };
       // console.log("contentType", contentType);
       const [url] = await this._client.bucket(bucketName).file(fileName).getSignedUrl(config);
       return { value: { url }, error: null };

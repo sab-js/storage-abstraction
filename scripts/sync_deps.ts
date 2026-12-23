@@ -17,12 +17,7 @@ import { execSync } from "child_process";
 type Dependencies = { [key: string]: string };
 type Engines = { [key: string]: string };
 
-type PackageJson = {
-  name: string;
-  version: string;
-  dependencies?: Dependencies;
-  engines?: Engines;
-};
+type PackageJson = { name: string; version: string; dependencies?: Dependencies; engines?: Engines };
 
 type Published = { version: string; dependencies: Dependencies; engines: Engines };
 
@@ -44,11 +39,7 @@ function getPublished(name: string): null | Published {
     if (typeof data === "string") {
       return { version: data, dependencies: {}, engines: {} };
     }
-    return {
-      version: data.version,
-      dependencies: data.dependencies || {},
-      engines: data.engines || {},
-    };
+    return { version: data.version, dependencies: data.dependencies || {}, engines: data.engines || {} };
   } catch (e) {
     return null;
   }
@@ -114,8 +105,7 @@ dirs.forEach((dir) => {
     console.warn(`  [warning] ${pkg.name}: could not get the published version from npm`);
     warnings++;
   } else if (
-    (!sameEntries(deps, published.dependencies) ||
-      !sameEntries(pkg.engines || {}, published.engines)) &&
+    (!sameEntries(deps, published.dependencies) || !sameEntries(pkg.engines || {}, published.engines)) &&
     compareVersions(pkg.version, published.version) <= 0
   ) {
     const [major, minor, patch] = published.version.split(".").map((n) => parseInt(n, 10));
@@ -133,9 +123,7 @@ dirs.forEach((dir) => {
 });
 
 if (bumped.length > 0) {
-  console.log(
-    `\nversion bumped, don't forget to update the changelog of:\n  ${bumped.join("\n  ")}`
-  );
+  console.log(`\nversion bumped, don't forget to update the changelog of:\n  ${bumped.join("\n  ")}`);
 }
 
 if (warnings > 0) {

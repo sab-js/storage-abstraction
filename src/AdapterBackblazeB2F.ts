@@ -63,11 +63,7 @@ const parseConfig = (
     return { config: { ...config }, error: null };
   }
 
-  const empty: AdapterConfigBackblazeB2 = {
-    provider: Provider.B2F,
-    applicationKeyId: "",
-    applicationKey: "",
-  };
+  const empty: AdapterConfigBackblazeB2 = { provider: Provider.B2F, applicationKeyId: "", applicationKey: "" };
   const { value, error } = parseUrl(config);
   if (value === null) {
     return { config: empty, error: `[configError] ${error}` };
@@ -81,10 +77,7 @@ const parseConfig = (
     searchParams,
   } = value;
   if (applicationKey === null || applicationKeyId === null) {
-    return {
-      config: empty,
-      error: 'Please provide both a value for "applicationKey" and "applicationKeyId"',
-    };
+    return { config: empty, error: 'Please provide both a value for "applicationKey" and "applicationKeyId"' };
   }
 
   const conf: AdapterConfigBackblazeB2 = {
@@ -149,10 +142,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
 
   const getUploadUrl = async (
     bucketId: string
-  ): Promise<{
-    value: null | { uploadUrl: string; authorizationToken: string };
-    error: null | string;
-  }> => {
+  ): Promise<{ value: null | { uploadUrl: string; authorizationToken: string }; error: null | string }> => {
     try {
       const { data } = await state.client.getUploadUrl({ bucketId });
       if (typeof data.uploadUrl === "undefined") {
@@ -234,10 +224,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     }
     try {
       const { data } = await state.client.listBuckets();
-      return {
-        value: data.buckets.map(({ bucketName }: BackblazeB2Bucket) => bucketName),
-        error: null,
-      };
+      return { value: data.buckets.map(({ bucketName }: BackblazeB2Bucket) => bucketName), error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
@@ -285,9 +272,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     }
 
     try {
-      await Promise.all(
-        files.map(({ id, name }) => state.client.deleteFileVersion({ fileId: id, fileName: name }))
-      );
+      await Promise.all(files.map(({ id, name }) => state.client.deleteFileVersion({ fileId: id, fileName: name })));
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -362,10 +347,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     return { value: file.contentLength, error: null };
   };
 
-  const _fileExists = async (
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectBoolean> => {
+  const _fileExists = async (bucketName: string, fileName: string): Promise<ResultObjectBoolean> => {
     const { error } = await authorize();
     if (error !== null) {
       return { value: null, error };
@@ -453,10 +435,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
         fileId: file.id,
         responseType: "stream",
         axios: {
-          headers: {
-            "Content-Type": file.contentType,
-            ...(range === undefined ? {} : { Range: range }),
-          },
+          headers: { "Content-Type": file.contentType, ...(range === undefined ? {} : { Range: range }) },
           ...axiosOptions,
         },
       });
@@ -466,27 +445,16 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     }
   };
 
-  const _getPublicURL = async (
-    bucketName: string,
-    fileName: string,
-    _options: Options
-  ): Promise<ResultObject> => {
+  const _getPublicURL = async (bucketName: string, fileName: string, _options: Options): Promise<ResultObject> => {
     // the download url is only known after authorization
     const { error } = await authorize();
     if (error !== null) {
       return { value: null, error };
     }
-    return {
-      value: `${state.client.downloadUrl}/file/${bucketName}/${fileName}`,
-      error: null,
-    };
+    return { value: `${state.client.downloadUrl}/file/${bucketName}/${fileName}`, error: null };
   };
 
-  const _getSignedURL = async (
-    bucketName: string,
-    fileName: string,
-    options: Options
-  ): Promise<ResultObject> => {
+  const _getSignedURL = async (bucketName: string, fileName: string, options: Options): Promise<ResultObject> => {
     const { error } = await authorize();
     if (error !== null) {
       return { value: null, error };
@@ -537,11 +505,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     // with versioning only the most recent version is removed, otherwise all versions
     const toDelete = state.versioning ? [versions[0]] : versions;
     try {
-      await Promise.all(
-        toDelete.map(({ id, name }) =>
-          state.client.deleteFileVersion({ fileId: id, fileName: name })
-        )
-      );
+      await Promise.all(toDelete.map(({ id, name }) => state.client.deleteFileVersion({ fileId: id, fileName: name })));
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -585,10 +549,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
 
   // Uses the selected bucket if no name is passed. With `checkIfExists` also checks if the
   // bucket exists; this is the only place that returns an error for a missing bucket.
-  const checkBucket = async (
-    name: undefined | string,
-    checkIfExists: boolean = true
-  ): Promise<BucketCheck> => {
+  const checkBucket = async (name: undefined | string, checkIfExists: boolean = true): Promise<BucketCheck> => {
     const configError = getConfigError();
     if (configError !== null) {
       return { bucketName: null, error: configError };
@@ -628,10 +589,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   // For the functions that operate on an existing file: parses the arguments, checks the
   // bucket and checks the file. By default the option `checkIfBucketExists` decides if the
   // bucket is checked.
-  const checkBucketAndFile = async (
-    args: Array<unknown>,
-    checkIfBucketExists?: boolean
-  ): Promise<FileCheck> => {
+  const checkBucketAndFile = async (args: Array<unknown>, checkIfBucketExists?: boolean): Promise<FileCheck> => {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { ...parsed, bucketName: null, error: parsed.error };
@@ -745,29 +703,20 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     return _listFiles(bucketName, numFiles);
   };
 
-  const addFile = async (
-    params: FilePathParams | FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> => {
+  const addFile = async (params: FilePathParams | FileBufferParams | FileStreamParams): Promise<ResultObject> => {
     const parsed = parseFileArgs(params.bucketName, params.targetPath, params.options);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
     const { options } = parsed;
-    const { bucketName, error } = await checkBucket(
-      parsed.bucketName,
-      shouldCheckIfBucketExists(options)
-    );
+    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(options));
     if (error !== null) {
       return { value: null, error };
     }
 
     // a file from a path is passed to the provider as a stream
     if (typeof (params as FilePathParams).origPath !== "string") {
-      return _addFile({
-        ...(params as FileBufferParams | FileStreamParams),
-        bucketName,
-        options,
-      });
+      return _addFile({ ...(params as FileBufferParams | FileStreamParams), bucketName, options });
     }
 
     const { origPath } = params as FilePathParams;
@@ -796,8 +745,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
 
   const getFileAsStream = async (
     ...args:
-      | [bucketName: string, fileName: string, options?: StreamOptions]
-      | [fileName: string, options?: StreamOptions]
+      [bucketName: string, fileName: string, options?: StreamOptions] | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream> => {
     const { bucketName, fileName, options, error } = await checkBucketAndFile(args);
     if (error !== null) {
@@ -807,9 +755,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   };
 
   const getPublicURL = async (
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> => {
     const { bucketName, fileName, options, error } = await checkBucketAndFile(args);
     if (error !== null) {
@@ -831,9 +777,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   };
 
   const getSignedURL = async (
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> => {
     const { bucketName, fileName, options, error } = await checkBucketAndFile(args);
     if (error !== null) {
@@ -892,9 +836,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   };
 
   const getPresignedUploadURL = async (
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject> => {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {

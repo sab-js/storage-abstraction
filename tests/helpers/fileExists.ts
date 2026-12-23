@@ -14,9 +14,7 @@ export function getFileProbe(storage: Storage): FileProbe {
   const client = storage.getServiceClient();
   switch (storage.getProvider()) {
     case Provider.LOCAL:
-      return {
-        exists: async (b, f) => fs.existsSync(path.join(storage.getConfig().directory, b, f)),
-      };
+      return { exists: async (b, f) => fs.existsSync(path.join(storage.getConfig().directory, b, f)) };
     case Provider.S3:
     case Provider.AWS:
     case Provider.B2_S3:

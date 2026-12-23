@@ -120,10 +120,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
         delete o.accessKeyId;
         delete o.secretAccessKey;
         this._client = new S3Client({
-          credentials: {
-            accessKeyId: this.config.accessKeyId,
-            secretAccessKey: this.config.secretAccessKey,
-          },
+          credentials: { accessKeyId: this.config.accessKeyId, secretAccessKey: this.config.secretAccessKey },
           ...o,
         });
       } else {
@@ -145,10 +142,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     const files: _Object[] = [];
 
     try {
-      const paginator = paginateListObjectsV2(
-        { client: this._client, pageSize },
-        { Bucket: bucketName }
-      );
+      const paginator = paginateListObjectsV2({ client: this._client, pageSize }, { Bucket: bucketName });
 
       for await (const page of paginator) {
         const contents = page.Contents ?? [];
@@ -169,10 +163,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     maxFiles: number = 10000
   ): Promise<{ value: Array<ObjectVersion> | null; error: string | null }> {
     try {
-      const input = {
-        Bucket: bucketName,
-        MaxKeys: maxFiles,
-      };
+      const input = { Bucket: bucketName, MaxKeys: maxFiles };
       const command = new ListObjectVersionsCommand(input);
       const { Versions } = await this._client.send(command);
       // console.log("Versions", Versions);
@@ -182,10 +173,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected async makeBucketPublic(
-    bucketName: string,
-    _options: Options = {}
-  ): Promise<ResultObject> {
+  protected async makeBucketPublic(bucketName: string, _options: Options = {}): Promise<ResultObject> {
     try {
       await this._client.send(
         new PutPublicAccessBlockCommand({
@@ -212,10 +200,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
         ],
       };
       await this._client.send(
-        new PutBucketPolicyCommand({
-          Bucket: bucketName,
-          Policy: JSON.stringify(publicReadPolicy),
-        })
+        new PutBucketPolicyCommand({ Bucket: bucketName, Policy: JSON.stringify(publicReadPolicy) })
       );
       return { value: "ok", error: null };
     } catch (e: unknown) {
@@ -241,15 +226,9 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _createBucket(
-    bucketName: string,
-    options: Options = {}
-  ): Promise<ResultObject> {
+  protected override async _createBucket(bucketName: string, options: Options = {}): Promise<ResultObject> {
     try {
-      const input: CreateBucketCommandInput = {
-        Bucket: bucketName,
-        ...options,
-      };
+      const input: CreateBucketCommandInput = { Bucket: bucketName, ...options };
       const command = new CreateBucketCommand(input);
       await this._client.send(command);
     } catch (e: unknown) {
@@ -257,13 +236,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
 
     try {
-      await waitUntilBucketExists(
-        {
-          client: this._client,
-          maxWaitTime: 120,
-        },
-        { Bucket: bucketName }
-      );
+      await waitUntilBucketExists({ client: this._client, maxWaitTime: 120 }, { Bucket: bucketName });
     } catch (e: unknown) {
       return { value: null, error: `waitUntilBucketExists: ${getErrorMessage(e)}` };
     }
@@ -301,13 +274,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
 
     if (objects.length > 0) {
       try {
-        const input = {
-          Bucket: bucketName,
-          Delete: {
-            Objects: objects,
-            Quiet: false,
-          },
-        };
+        const input = { Bucket: bucketName, Delete: { Objects: objects, Quiet: false } };
         const command = new DeleteObjectsCommand(input);
         await this._client.send(command);
         // return { value: `${objects.length} files removed from '${bucketName}'`, error: null };
@@ -323,9 +290,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
 
   protected override async _deleteBucket(bucketName: string): Promise<ResultObject> {
     try {
-      const input = {
-        Bucket: bucketName,
-      };
+      const input = { Bucket: bucketName };
       const command = new DeleteBucketCommand(input);
       const response = await this._client.send(command);
       // console.log(response);
@@ -337,9 +302,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
 
   protected override async _bucketExists(bucketName: string): Promise<ResultObjectBoolean> {
     try {
-      const input = {
-        Bucket: bucketName,
-      };
+      const input = { Bucket: bucketName };
       const command = new HeadBucketCommand(input);
       await this._client.send(command);
       return { value: true, error: null };
@@ -351,16 +314,12 @@ export class AdapterAmazonS3 extends AbstractAdapter {
   protected override async _bucketIsPublic(bucketName: string): Promise<ResultObjectBoolean> {
     try {
       // 1. Check bucket policy status
-      const policyStatusResponse = await this._client.send(
-        new GetBucketPolicyStatusCommand({ Bucket: bucketName })
-      );
+      const policyStatusResponse = await this._client.send(new GetBucketPolicyStatusCommand({ Bucket: bucketName }));
       // console.log("policyStatusResponse", policyStatusResponse);
       const isPolicyPublic = policyStatusResponse.PolicyStatus?.IsPublic || false;
 
       // 2. Check public access block settings
-      const pabResponse = await this._client.send(
-        new GetPublicAccessBlockCommand({ Bucket: bucketName })
-      );
+      const pabResponse = await this._client.send(new GetPublicAccessBlockCommand({ Bucket: bucketName }));
       // console.log("pabResponse", pabResponse);
       const pabConfig = pabResponse.PublicAccessBlockConfiguration || {};
       const blocksPublicPolicy = pabConfig.BlockPublicPolicy ?? true; // default true if undefined
@@ -393,9 +352,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
       }
       if ((e as any).name === "NoSuchBucketPolicy") {
         // No bucket policy means no public policy, but could still have public ACL
-        const aclResponse = await this._client.send(
-          new GetBucketAclCommand({ Bucket: bucketName })
-        );
+        const aclResponse = await this._client.send(new GetBucketAclCommand({ Bucket: bucketName }));
         const publicGrantUris = [
           "http://acs.amazonaws.com/groups/global/AllUsers",
           "http://acs.amazonaws.com/groups/global/AuthenticatedUsers",
@@ -412,9 +369,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(
-    params: FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
     try {
       let fileData: undefined | Readable | Buffer = undefined;
       if (typeof (params as FileBufferParams).buffer !== "undefined") {
@@ -427,12 +382,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
         params.options.ACL = params.options.ACL as ObjectCannedACL;
       }
 
-      const input = {
-        Bucket: params.bucketName,
-        Key: params.targetPath,
-        Body: fileData,
-        ...params.options,
-      };
+      const input = { Bucket: params.bucketName, Key: params.targetPath, Body: fileData, ...params.options };
       const command = new PutObjectCommand(input);
       const response = await this._client.send(command);
       return { value: "ok", error: null };
@@ -457,11 +407,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
 
     try {
-      const params = {
-        Bucket: bucketName,
-        Key: fileName,
-        Range: range,
-      };
+      const params = { Bucket: bucketName, Key: fileName, Range: range };
       const command = new GetObjectCommand(params);
       const response = await this._client.send(command);
       return { value: response.Body as Readable, error: null };
@@ -470,17 +416,9 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _removeFile(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObject> {
+  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
     try {
-      await this._client.send(
-        new DeleteObjectCommand({
-          Bucket: bucketName,
-          Key: fileName,
-        })
-      );
+      await this._client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: fileName }));
       return { value: "ok", error: null };
     } catch (e: unknown) {
       return { value: null, error: getErrorMessage(e) };
@@ -501,11 +439,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
       try {
         for (const v of versions) {
           await this._client.send(
-            new DeleteObjectCommand({
-              Bucket: bucketName,
-              Key: fileName,
-              VersionId: v.VersionId,
-            })
+            new DeleteObjectCommand({ Bucket: bucketName, Key: fileName, VersionId: v.VersionId })
           );
         }
         return { value: "ok", error: null };
@@ -514,12 +448,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
       }
     } else {
       try {
-        await this._client.send(
-          new DeleteObjectCommand({
-            Bucket: bucketName,
-            Key: fileName,
-          })
-        );
+        await this._client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: fileName }));
         return { value: "ok", error: null };
       } catch (e: unknown) {
         return { value: null, error: getErrorMessage(e) };
@@ -548,10 +477,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
       // console.log(options.expiresIn);
       const url = await getSignedUrl(
         this._client,
-        new GetObjectCommand({
-          Bucket: bucketName,
-          Key: fileName,
-        }),
+        new GetObjectCommand({ Bucket: bucketName, Key: fileName }),
         options
       );
       return { value: url, error: null };
@@ -560,10 +486,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(
-    bucketName: string,
-    numFiles: number
-  ): Promise<ResultObjectFiles> {
+  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
     try {
       const { value, error } = await this.getFiles(bucketName, numFiles);
       if (error !== null) {
@@ -584,15 +507,9 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
     try {
-      const input = {
-        Bucket: bucketName,
-        Key: fileName,
-      };
+      const input = { Bucket: bucketName, Key: fileName };
       const command = new HeadObjectCommand(input);
       const response = await this._client.send(command);
       if (typeof response.ContentLength === "undefined") {
@@ -604,15 +521,9 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
-  protected override async _fileExists(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
-      const input = {
-        Bucket: bucketName,
-        Key: fileName,
-      };
+      const input = { Bucket: bucketName, Key: fileName };
       const command = new HeadObjectCommand(input);
       await this._client.send(command);
       return { value: true, error: null };
@@ -643,10 +554,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
       conditions = options.conditions as Array<Conditions>;
     }
 
-    let fields = {
-      "x-amz-server-side-encryption": "AES256",
-      acl: "bucket-owner-full-control",
-    };
+    let fields = { "x-amz-server-side-encryption": "AES256", acl: "bucket-owner-full-control" };
     if (typeof options.fields !== "undefined") {
       fields = options.fields;
     }

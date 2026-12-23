@@ -84,10 +84,7 @@ export const parseUrlStandard = (url: string, checkType = false): ParseUrlResult
   let searchParams: null | { [id: string]: string } = null;
 
   if (isBlankString(url)) {
-    return {
-      value: null,
-      error: "please provide a configuration url",
-    };
+    return { value: null, error: "please provide a configuration url" };
   }
 
   try {
@@ -132,18 +129,12 @@ export const parseUrl = (url: string, checkType = false): ParseUrlResult => {
   let searchParams = null;
 
   if (isBlankString(url)) {
-    return {
-      value: null,
-      error: "please provide a configuration url",
-    };
+    return { value: null, error: "please provide a configuration url" };
   }
 
   const p = url.indexOf("://");
   if (p === -1) {
-    return {
-      value: { protocol: url, username, password, host, port, path, searchParams },
-      error: null,
-    };
+    return { value: { protocol: url, username, password, host, port, path, searchParams }, error: null };
   }
   protocol = url.substring(0, p);
   if (checkType === true && Object.values(Provider).includes(protocol as Provider) === false) {
@@ -217,10 +208,7 @@ export const parseUrl = (url: string, checkType = false): ParseUrlResult => {
     }
   }
 
-  return {
-    value: { protocol, username, password, host, port, path, searchParams },
-    error: null,
-  };
+  return { value: { protocol, username, password, host, port, path, searchParams }, error: null };
 };
 
 /**

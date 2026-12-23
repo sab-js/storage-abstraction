@@ -63,8 +63,7 @@ export class AdapterLocal extends AbstractAdapter {
       }
     }
     if (typeof this.config.directory !== "string") {
-      this._configError =
-        "[configError] You must specify a value for 'directory' for storage type 'local'";
+      this._configError = "[configError] You must specify a value for 'directory' for storage type 'local'";
     }
     if (typeof this.config.bucketName !== "undefined") {
       this._bucketName = this.config.bucketName;
@@ -82,10 +81,7 @@ export class AdapterLocal extends AbstractAdapter {
       return { value: true, error: null };
     } catch (e) {
       try {
-        await fs.promises.mkdir(path, {
-          recursive: true,
-          mode: this._config.mode,
-        });
+        await fs.promises.mkdir(path, { recursive: true, mode: this._config.mode });
         // const m = (await fs.promises.stat(path)).mode;
         // console.log(m, this.options.mode);
         return { value: true, error: null };
@@ -95,10 +91,7 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  private async globFiles(
-    folder: string,
-    pattern: string = "**/*.*"
-  ): Promise<ResultObjectStringArray> {
+  private async globFiles(folder: string, pattern: string = "**/*.*"): Promise<ResultObjectStringArray> {
     try {
       const files = await glob(`${folder}/${pattern}`, {});
       return { value: files, error: null };
@@ -111,9 +104,7 @@ export class AdapterLocal extends AbstractAdapter {
   protected override async _listBuckets(): Promise<ResultObjectBuckets> {
     try {
       const dirents = await fs.promises.readdir(this._config.directory, { withFileTypes: true });
-      const files = dirents
-        .filter((dirent) => dirent.isFile() === false)
-        .map((dirent) => dirent.name);
+      const files = dirents.filter((dirent) => dirent.isFile() === false).map((dirent) => dirent.name);
       // const stats = await Promise.all(
       //   files.map((f) => fs.promises.stat(path.join(this._config.directory, f)))
       // );
@@ -137,9 +128,7 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  protected override async _addFile(
-    params: FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
     const dest = path.join(this._config.directory, params.bucketName as string, params.targetPath);
 
     const { error } = await this.createDirectory(path.dirname(dest));
@@ -183,9 +172,7 @@ export class AdapterLocal extends AbstractAdapter {
       // remove all files and folders inside bucket directory, but not the directory itself
       const p = path.join(this._config.directory, name);
       const entries = await fs.promises.readdir(p);
-      await Promise.all(
-        entries.map((entry) => fs.promises.rm(path.join(p, entry), { recursive: true, force: true }))
-      );
+      await Promise.all(entries.map((entry) => fs.promises.rm(path.join(p, entry), { recursive: true, force: true })));
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -202,10 +189,7 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(
-    bucketName: string,
-    numFiles: number
-  ): Promise<ResultObjectFiles> {
+  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
     try {
       const storagePath = path.join(this._config.directory, bucketName);
       const { value: files, error } = await this.globFiles(storagePath);
@@ -271,10 +255,7 @@ export class AdapterLocal extends AbstractAdapter {
     return this._getPublicURL(bucketName, fileName, options);
   }
 
-  protected override async _removeFile(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObject> {
+  protected override async _removeFile(bucketName: string, fileName: string): Promise<ResultObject> {
     try {
       const p = path.join(this._config.directory, bucketName, fileName);
       await fs.promises.unlink(p);
@@ -284,10 +265,7 @@ export class AdapterLocal extends AbstractAdapter {
     }
   }
 
-  protected override async _sizeOf(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectNumber> {
+  protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
     try {
       const p = path.join(this._config.directory, bucketName, fileName);
       const { size } = await fs.promises.stat(p);
@@ -315,10 +293,7 @@ export class AdapterLocal extends AbstractAdapter {
     return { value: true, error: null };
   }
 
-  protected override async _fileExists(
-    bucketName: string,
-    fileName: string
-  ): Promise<ResultObjectBoolean> {
+  protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
       await fs.promises.access(path.join(this._config.directory, bucketName, fileName));
       return { value: true, error: null };

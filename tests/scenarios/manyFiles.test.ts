@@ -1,12 +1,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { ok } from "../helpers/ok";
-import {
-  getSuiteScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 const count = 25;
 
@@ -26,13 +21,7 @@ for (const scenario of getSuiteScenarios()) {
     it(`adds ${count} files`, async () => {
       for (let i = 0; i < count; i++) {
         const targetPath = `files/file-${String(i).padStart(2, "0")}.txt`;
-        ok(
-          await sab.storage.addFileFromBuffer({
-            bucketName,
-            buffer: Buffer.from(`${i}`),
-            targetPath,
-          })
-        );
+        ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from(`${i}`), targetPath }));
       }
     });
 

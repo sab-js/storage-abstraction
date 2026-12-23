@@ -18,11 +18,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  provider: Provider.LOCAL,
-  directory: "path/to/directory",
-  mode: 750,
-};
+const configuration = { provider: Provider.LOCAL, directory: "path/to/directory", mode: 750 };
 
 const storage = new Storage(configuration);
 
@@ -70,18 +66,9 @@ export interface AdapterConfigLocal extends AdapterConfig {
 Examples with configuration object:
 
 ```typescript
-const s = new Storage({
-  provider: Provider.LOCAL,
-  directory: "path/to/directory",
-  mode: 750,
-});
+const s = new Storage({ provider: Provider.LOCAL, directory: "path/to/directory", mode: 750 });
 
-const s = new Storage({
-  provider: Provider.LOCAL,
-  directory: "path/to/directory",
-  mode: 750,
-  bucketName: "the-buck",
-});
+const s = new Storage({ provider: Provider.LOCAL, directory: "path/to/directory", mode: 750, bucketName: "the-buck" });
 ```
 
 Same examples with configuration url:
@@ -137,9 +124,7 @@ You can also use the adapter standalone, without the need to create a Storage in
 ```typescript
 import { AdapterLocal } from "@sab-js/adapter-local";
 
-const a = new AdapterLocal({
-  directory: "path/to/directory",
-});
+const a = new AdapterLocal({ directory: "path/to/directory" });
 const r = await a.listBuckets();
 console.log(r);
 ```

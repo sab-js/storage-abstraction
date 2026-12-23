@@ -14,9 +14,7 @@ export function getBucketProbe(storage: Storage): Probe {
   const client = storage.getServiceClient();
   switch (storage.getProvider()) {
     case Provider.LOCAL:
-      return {
-        exists: async (n) => fs.existsSync(path.join(storage.getConfig().directory, n)),
-      };
+      return { exists: async (n) => fs.existsSync(path.join(storage.getConfig().directory, n)) };
     case Provider.S3:
     case Provider.AWS:
     case Provider.B2_S3:

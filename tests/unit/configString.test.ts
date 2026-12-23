@@ -23,8 +23,7 @@ type Fixture = {
 
 const azuriteConnectionString =
   "DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=a/b+c==;BlobEndpoint=http://127.0.0.1:10000/devstoreaccount1;";
-const sasToken =
-  "sv=2024-08-04&ss=b&srt=sco&sp=rwdlacup&se=2026-12-09T12:00:00Z&spr=https&sig=a%2Bb%2Fc%3D";
+const sasToken = "sv=2024-08-04&ss=b&srt=sco&sp=rwdlacup&se=2026-12-09T12:00:00Z&spr=https&sig=a%2Bb%2Fc%3D";
 
 const fixtures: Array<Fixture> = [
   {
@@ -41,34 +40,19 @@ const fixtures: Array<Fixture> = [
   {
     config: "aws://key:se/cr+et@the-bucket?region=eu-west-1",
     provider: Provider.AWS,
-    expected: {
-      accessKeyId: "key",
-      secretAccessKey: "se/cr+et",
-      bucketName: "the-bucket",
-      region: "eu-west-1",
-    },
+    expected: { accessKeyId: "key", secretAccessKey: "se/cr+et", bucketName: "the-bucket", region: "eu-west-1" },
   },
   {
     // a secret may contain ":", "@" and "#" as is
     config: "aws://key:se:cr@e#t@the-bucket?region=eu-west-1",
     provider: Provider.AWS,
-    expected: {
-      accessKeyId: "key",
-      secretAccessKey: "se:cr@e#t",
-      bucketName: "the-bucket",
-      region: "eu-west-1",
-    },
+    expected: { accessKeyId: "key", secretAccessKey: "se:cr@e#t", bucketName: "the-bucket", region: "eu-west-1" },
   },
   {
     // a "?" must be URL encoded, it starts the query string; a "%" too, it starts an encoding
     config: `aws://key:${encodeURIComponent("se?cr%et")}@the-bucket?region=eu-west-1`,
     provider: Provider.AWS,
-    expected: {
-      accessKeyId: "key",
-      secretAccessKey: "se?cr%et",
-      bucketName: "the-bucket",
-      region: "eu-west-1",
-    },
+    expected: { accessKeyId: "key", secretAccessKey: "se?cr%et", bucketName: "the-bucket", region: "eu-west-1" },
   },
   {
     config: "s3://key:secret@the-bucket?region=eu-west-1&endpoint=https://s3.example.com",
@@ -82,8 +66,7 @@ const fixtures: Array<Fixture> = [
     },
   },
   {
-    config:
-      "b2-s3://key:secret@the-bucket?endpoint=https://s3.eu-central-003.backblazeb2.com&region=eu-central-003",
+    config: "b2-s3://key:secret@the-bucket?endpoint=https://s3.eu-central-003.backblazeb2.com&region=eu-central-003",
     provider: Provider.B2_S3,
     expected: {
       accessKeyId: "key",
@@ -94,8 +77,7 @@ const fixtures: Array<Fixture> = [
     },
   },
   {
-    config:
-      "r2://key:secret@the-bucket?endpoint=https://account.r2.cloudflarestorage.com&region=auto",
+    config: "r2://key:secret@the-bucket?endpoint=https://account.r2.cloudflarestorage.com&region=auto",
     provider: Provider.R2,
     expected: {
       accessKeyId: "key",
@@ -107,8 +89,7 @@ const fixtures: Array<Fixture> = [
   },
   {
     // AdapterS3 converts booleans and maxAttempts
-    config:
-      "s3://key:secret@?endpoint=http://127.0.0.1:9090&forcePathStyle=false&maxAttempts=5&region=1",
+    config: "s3://key:secret@?endpoint=http://127.0.0.1:9090&forcePathStyle=false&maxAttempts=5&region=1",
     provider: Provider.S3,
     expected: {
       accessKeyId: "key",
@@ -121,8 +102,7 @@ const fixtures: Array<Fixture> = [
   },
   {
     // AdapterAmazonS3, which the other S3 adapters extend, converts them as well
-    config:
-      "r2://key:secret@?endpoint=https://account.r2.cloudflarestorage.com&forcePathStyle=true&maxAttempts=3",
+    config: "r2://key:secret@?endpoint=https://account.r2.cloudflarestorage.com&forcePathStyle=true&maxAttempts=3",
     provider: Provider.R2,
     expected: {
       accessKeyId: "key",
@@ -135,11 +115,7 @@ const fixtures: Array<Fixture> = [
   {
     config: "cloudflare://key:secret@?endpoint=https://account.r2.cloudflarestorage.com",
     provider: Provider.R2,
-    expected: {
-      accessKeyId: "key",
-      secretAccessKey: "secret",
-      endpoint: "https://account.r2.cloudflarestorage.com",
-    },
+    expected: { accessKeyId: "key", secretAccessKey: "secret", endpoint: "https://account.r2.cloudflarestorage.com" },
   },
   {
     config: "cubbit://key:secret@the-bucket?endpoint=https://s3.cubbit.eu&region=eu-west-1",
@@ -168,8 +144,7 @@ const fixtures: Array<Fixture> = [
   },
   {
     // the adapter converts port and useSSL
-    config:
-      "minio://key:secret@the-bucket?endPoint=play.min.io&port=9000&useSSL=false&region=eu-west-1",
+    config: "minio://key:secret@the-bucket?endPoint=play.min.io&port=9000&useSSL=false&region=eu-west-1",
     provider: Provider.MINIO,
     expected: {
       accessKey: "key",
@@ -195,11 +170,7 @@ const fixtures: Array<Fixture> = [
     // passwordless
     config: "azure://account@the-bucket?blobDomain=http://127.0.0.1:10000",
     provider: Provider.AZURE,
-    expected: {
-      accountName: "account",
-      bucketName: "the-bucket",
-      blobDomain: "http://127.0.0.1:10000",
-    },
+    expected: { accountName: "account", bucketName: "the-bucket", blobDomain: "http://127.0.0.1:10000" },
   },
   {
     // the value of connectionString contains "=" and ":"
@@ -274,15 +245,9 @@ describe("parseUrl", () => {
       { username: "key", password: "secret", host: "the-bucket", port: "9000" },
     ],
     // without "@" the third part is the port
-    [
-      "minio://key:secret:9000?endPoint=x",
-      { username: "key", password: "secret", host: null, port: "9000" },
-    ],
+    ["minio://key:secret:9000?endPoint=x", { username: "key", password: "secret", host: null, port: "9000" }],
     // with "@" a ":" belongs to the password
-    [
-      "aws://key:se:cret@the-bucket",
-      { username: "key", password: "se:cret", host: "the-bucket", port: null },
-    ],
+    ["aws://key:se:cret@the-bucket", { username: "key", password: "se:cret", host: "the-bucket", port: null }],
     ["aws://key%3Aid:secret@", { username: "key:id", password: "secret", host: null, port: null }],
   ];
   for (const [url, expected] of cases) {

@@ -1,6 +1,12 @@
-import { S3Client, _Object, PutBucketPolicyCommand, PutObjectCommand, GetBucketPolicyCommand, } from "@aws-sdk/client-s3";
+import {
+  S3Client,
+  _Object,
+  PutBucketPolicyCommand,
+  PutObjectCommand,
+  GetBucketPolicyCommand,
+} from "@aws-sdk/client-s3";
 import { Options, Provider } from "./types/general";
-import { ResultObject, ResultObjectBoolean, ResultObjectObject, } from "./types/result";
+import { ResultObject, ResultObjectBoolean, ResultObjectObject } from "./types/result";
 import { AdapterConfigS3 } from "./types/adapter_amazon_s3";
 import { getErrorMessage } from "./util";
 import { AdapterAmazonS3 } from "./AdapterAmazonS3";
@@ -37,12 +43,7 @@ export class AdapterMinioS3 extends AdapterAmazonS3 {
           },
         ],
       };
-      await this._client.send(
-        new PutBucketPolicyCommand({
-          Bucket: bucketName,
-          Policy: JSON.stringify(policy),
-        })
-      );
+      await this._client.send(new PutBucketPolicyCommand({ Bucket: bucketName, Policy: JSON.stringify(policy) }));
       return { value: "ok", error: null };
     } catch (e: unknown) {
       return { value: null, error: `makeBucketPublic: ${getErrorMessage(e)}` };
@@ -95,11 +96,7 @@ export class AdapterMinioS3 extends AdapterAmazonS3 {
     }
 
     try {
-      const command = new PutObjectCommand({
-        Bucket: bucketName,
-        Key: fileName,
-        ACL: "public-read",
-      });
+      const command = new PutObjectCommand({ Bucket: bucketName, Key: fileName, ACL: "public-read" });
       const url = await getSignedUrl(this._client, command, { expiresIn });
       return { value: { url }, error: null };
     } catch (e: unknown) {

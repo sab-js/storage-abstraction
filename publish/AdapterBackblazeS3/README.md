@@ -18,9 +18,7 @@ Backblaze B2 also has a native API. You can use [this adapter](https://www.npmjs
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  provider: Provider.B2_S3,
-};
+const configuration = { provider: Provider.B2_S3 };
 
 const storage = new Storage(configuration);
 
@@ -60,19 +58,15 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigS3 extends AdapterConfig {
   region?: string; //
   endpoint: string; // mandatory
-  credentials?: {
-    accessKeyId: string;
-    secretAccessKey: string;
-  };
+  credentials?: { accessKeyId: string; secretAccessKey: string };
   accessKeyId: string;
   secretAccessKey: string;
 }
 ```
 
-Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object. 
+Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object.
 
 Also note that `accessKeyId`, `secretAccessKey` and `endpoint` are mandatory!
-
 
 ## Examples
 
@@ -81,16 +75,16 @@ Examples with configuration object:
 ```typescript
 const s = new Storage({
   provider: Provider.B2_S3,
-  accessKeyId: 'your-key-id',
-  secretAccessKey: 'your-secret',
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.eu-central-003.backblazeb2.com",
   region: "eu-central-003",
 });
 
 const s = new Storage({
   provider: Provider.B2_S3,
-  accessKeyId: 'your-key-id',
-  secretAccessKey: 'your-secret',
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.eu-central-003.backblazeb2.com",
   region: "eu-central-003",
   bucketName: "the-buck",
@@ -136,8 +130,8 @@ The S3 implementation of Backblaze B2 does not support creating a public bucket.
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.createBucket("myBucket", {public: true});
-console.log(value)
-// prints: 
+const { value, error } = s.createBucket("myBucket", { public: true });
+console.log(value);
+// prints:
 // `Bucket 'myBucket' created successfully but you can only make this bucket public using the Backblaze B2 web console`
 ```

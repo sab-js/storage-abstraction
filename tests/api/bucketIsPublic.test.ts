@@ -23,13 +23,9 @@ for (const scenario of getSuiteScenarios()) {
         assert.notEqual(r.error, null);
       });
     } else {
-      it(
-        "returns false for a private bucket",
-        { skip: scenario.limitations?.bucketIsPublic },
-        async () => {
-          assert.equal(ok(await sab.storage.bucketIsPublic(bucketName)), false);
-        }
-      );
+      it("returns false for a private bucket", { skip: scenario.limitations?.bucketIsPublic }, async () => {
+        assert.equal(ok(await sab.storage.bucketIsPublic(bucketName)), false);
+      });
     }
   });
 }

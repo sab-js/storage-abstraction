@@ -18,9 +18,7 @@ import { Storage, Provider } from "@sab-js/storage-abstraction";
 
 // the credentials are read from the key file that the environment variable
 // GOOGLE_APPLICATION_CREDENTIALS points to, see Application Default Credentials below
-const configuration = {
-  provider: Provider.GCS,
-};
+const configuration = { provider: Provider.GCS };
 
 const storage = new Storage(configuration);
 
@@ -75,14 +73,9 @@ export interface AdapterConfigGoogleCloud extends AdapterConfig {
 Examples with configuration object, using [Application Default Credentials](#application-default-credentials):
 
 ```typescript
-const s = new Storage({
-  provider: Provider.GCS,
-});
+const s = new Storage({ provider: Provider.GCS });
 
-const s = new Storage({
-  provider: Provider.GCS,
-  bucketName: "the-buck",
-});
+const s = new Storage({ provider: Provider.GCS, bucketName: "the-buck" });
 ```
 
 Same examples with configuration url:
@@ -108,10 +101,7 @@ Use only one of `keyFilename`, `keyFile`, `credentials` and `authClient`.
 ### Service account key
 
 ```typescript
-const s = new Storage({
-  provider: Provider.GCS,
-  keyFilename: "path/to/keyFile.json",
-});
+const s = new Storage({ provider: Provider.GCS, keyFilename: "path/to/keyFile.json" });
 
 // or with the content of the key file:
 const s = new Storage({

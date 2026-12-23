@@ -16,12 +16,7 @@ import { builtinModules, createRequire } from "module";
 //
 // usage: npm run check-packages
 
-type PackageJson = {
-  name: string;
-  main?: string;
-  types?: string;
-  dependencies?: { [name: string]: string };
-};
+type PackageJson = { name: string; main?: string; types?: string; dependencies?: { [name: string]: string } };
 
 const builtins = new Set(builtinModules);
 

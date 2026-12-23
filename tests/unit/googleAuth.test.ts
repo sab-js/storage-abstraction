@@ -69,17 +69,12 @@ after(() => {
 });
 
 // creates a Storage and returns it with the deprecation warnings that were logged meanwhile
-function create(config: string | { [key: string]: unknown }): {
-  storage: Storage;
-  deprecationWarnings: Array<string>;
-} {
+function create(config: string | { [key: string]: unknown }): { storage: Storage; deprecationWarnings: Array<string> } {
   const warnings: Array<string> = [];
   const warn = console.warn;
   console.warn = (...args: Array<unknown>) => warnings.push(args.map(String).join(" "));
   try {
-    const storage = new Storage(
-      typeof config === "string" ? config : { provider: Provider.GS, ...config }
-    );
+    const storage = new Storage(typeof config === "string" ? config : { provider: Provider.GS, ...config });
     return { storage, deprecationWarnings: warnings.filter((w) => w.includes("deprecated")) };
   } finally {
     console.warn = warn;
@@ -167,10 +162,7 @@ describe("Google Cloud credentials", () => {
   it("refuses more than one credential option", () => {
     const own = new JWT({ email: "own@p.iam.gserviceaccount.com", key: "not-a-real-key" });
     const { storage } = create({ keyFilename: keyPath, authClient: own });
-    assert.match(
-      storage.configError ?? "",
-      /use only one of these options: keyFilename, authClient/
-    );
+    assert.match(storage.configError ?? "", /use only one of these options: keyFilename, authClient/);
   });
 
   for (const [name, getConfig] of [
@@ -186,11 +178,7 @@ describe("Google Cloud credentials", () => {
   }
 
   it("your own JWT client: signs urls, and the client and its subject are kept", async () => {
-    const own = new JWT({
-      email: signingKey.client_email,
-      key: signingKey.private_key,
-      subject: "user@example.com",
-    });
+    const own = new JWT({ email: signingKey.client_email, key: signingKey.private_key, subject: "user@example.com" });
     const { storage } = create({ authClient: own, projectId: "p" });
     assert.equal(storage.configError, null);
     assert.equal(await signedBy(storage), signingKey.client_email);

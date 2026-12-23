@@ -86,10 +86,7 @@ describe("parseCreateBucketArgs", () => {
   });
 
   it("parses (options) without a bucket name", () => {
-    assert.deepEqual(parseCreateBucketArgs({ public: true }), {
-      bucketName: undefined,
-      options: { public: true },
-    });
+    assert.deepEqual(parseCreateBucketArgs({ public: true }), { bucketName: undefined, options: { public: true } });
   });
 
   it("parses no arguments", () => {

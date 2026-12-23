@@ -77,13 +77,10 @@ function listProviders(): string {
 }
 
 // `named` is true if TEST_PROVIDERS names the provider, false if all providers are selected
-function select(
-  byProvider: (provider: string, named: boolean) => Array<ConfigScenario>
-): Array<ConfigScenario> {
+function select(byProvider: (provider: string, named: boolean) => Array<ConfigScenario>): Array<ConfigScenario> {
   const named = getSelection();
   const selection: Selection =
-    named ??
-    [...new Set(available.map((s) => s.provider))].map((provider) => ({ provider, id: null }));
+    named ?? [...new Set(available.map((s) => s.provider))].map((provider) => ({ provider, id: null }));
   const result = selection.flatMap(({ provider, id }) =>
     id === null ? byProvider(provider, named !== null) : available.filter((s) => s.id === id)
   );
@@ -100,9 +97,7 @@ export function getSuiteScenarios(): Array<ConfigScenario> {
 }
 
 export function getExtraScenarios(): Array<ConfigScenario> {
-  return select((provider) => available.filter((s) => s.provider === provider)).filter(
-    (s) => !s.default
-  );
+  return select((provider) => available.filter((s) => s.provider === provider)).filter((s) => !s.default);
 }
 
 const strict = env.TEST_STRICT === "true";

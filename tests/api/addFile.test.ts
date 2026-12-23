@@ -6,12 +6,7 @@ import { ok } from "../helpers/ok";
 import { getFileProbe } from "../helpers/fileExists";
 import { streamToBuffer } from "../helpers/streamToBuffer";
 import { Storage } from "../../src/Storage";
-import {
-  getSuiteScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 for (const scenario of getSuiteScenarios()) {
   describe(`[${scenario.id}] upload a file to a bucket`, scenarioOptions(scenario), () => {
@@ -28,13 +23,7 @@ for (const scenario of getSuiteScenarios()) {
 
     it("adds a file from a path", async (t) => {
       const targetPath = "path/image1.jpg";
-      ok(
-        await sab.storage.addFileFromPath({
-          bucketName,
-          origPath: dataPath("image1.jpg"),
-          targetPath,
-        })
-      );
+      ok(await sab.storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath }));
       assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
     });
 
@@ -70,32 +59,14 @@ for (const scenario of getSuiteScenarios()) {
 
     it("adds a file in nested subdirectories", async () => {
       const targetPath = "a/b/c/image1.jpg";
-      ok(
-        await sab.storage.addFileFromPath({
-          bucketName,
-          origPath: dataPath("image1.jpg"),
-          targetPath,
-        })
-      );
+      ok(await sab.storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath }));
       assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
     });
 
     it("overwrites an existing file", async () => {
       const targetPath = "overwrite.txt";
-      ok(
-        await sab.storage.addFileFromBuffer({
-          bucketName,
-          buffer: Buffer.from("first"),
-          targetPath,
-        })
-      );
-      ok(
-        await sab.storage.addFileFromBuffer({
-          bucketName,
-          buffer: Buffer.from("second"),
-          targetPath,
-        })
-      );
+      ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("first"), targetPath }));
+      ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("second"), targetPath }));
       const stream = ok(await sab.storage.getFileAsStream(bucketName, targetPath));
       assert.equal((await streamToBuffer(stream)).toString(), "second");
     });
@@ -117,14 +88,7 @@ for (const scenario of getSuiteScenarios()) {
       const storage = new Storage(scenario.config());
       const targetPath = "unchecked/image1.jpg";
       const options = { checkIfBucketExists: false };
-      ok(
-        await storage.addFileFromPath({
-          bucketName,
-          origPath: dataPath("image1.jpg"),
-          targetPath,
-          options,
-        })
-      );
+      ok(await storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath, options }));
       const stream = ok(await storage.getFileAsStream(bucketName, targetPath, options));
       const body = await fs.promises.readFile(dataPath("image1.jpg"));
       assert.ok((await streamToBuffer(stream)).equals(body));

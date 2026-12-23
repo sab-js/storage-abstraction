@@ -104,17 +104,11 @@ const s = new Storage({
 Same examples with configuration url:
 
 ```typescript
-const s = new Storage(
-  "minio://your-access-key:your-secret-key?endPoint=play.min.io"
-);
+const s = new Storage("minio://your-access-key:your-secret-key?endPoint=play.min.io");
 
-const s = new Storage(
-  "minio://your-access-key:your-secret-key@the-buck:9000?endPoint=play.min.io"
-);
+const s = new Storage("minio://your-access-key:your-secret-key@the-buck:9000?endPoint=play.min.io");
 
-const s = new Storage(
-  "minio://your-access-key:your-secret-key:9000?endPoint=play.min.io"
-);
+const s = new Storage("minio://your-access-key:your-secret-key:9000?endPoint=play.min.io");
 ```
 
 You can pass the port using a colon but you can also pass it as a query param, the following urls are equal because the `searchParams` object will be flattened into the config object:
@@ -150,7 +144,7 @@ const c: AdapterConfigMinio = {
   secretKey: "your-secret-keu",
   bucketName: "the-buck",
   port: 9000,
-}
+};
 ```
 
 For more information about configuration urls please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#configuration-url).

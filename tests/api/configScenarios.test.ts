@@ -5,12 +5,7 @@
 import { describe, it, after } from "node:test";
 import assert from "node:assert/strict";
 import { ok } from "../helpers/ok";
-import {
-  getExtraScenarios,
-  scenarioOptions,
-  uniqueBucketName,
-  useScenario,
-} from "../helpers/getScenarios";
+import { getExtraScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 for (const scenario of getExtraScenarios()) {
   describe(`[${scenario.id}] configure and log in`, scenarioOptions(scenario), () => {
@@ -36,13 +31,7 @@ for (const scenario of getExtraScenarios()) {
     });
 
     it("adds a file", async () => {
-      ok(
-        await sab.storage.addFileFromBuffer({
-          bucketName,
-          buffer: Buffer.from("hello"),
-          targetPath,
-        })
-      );
+      ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("hello"), targetPath }));
     });
 
     it("lists the file", async () => {
