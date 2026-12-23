@@ -64,7 +64,7 @@ const parseConfig = (
   }
 
   const empty: AdapterConfigBackblazeB2 = {
-    provider: Provider.B2,
+    provider: Provider.B2F,
     applicationKeyId: "",
     applicationKey: "",
   };
@@ -570,7 +570,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
 
   // State of the adapter
 
-  const getProvider = (): Provider => Provider.B2;
+  const getProvider = (): Provider => Provider.B2F;
   const getConfig = (): AdapterConfigBackblazeB2 => state.config;
   const getConfigError = (): null | string => state.configError;
   const getServiceClient = (): B2 => state.client;

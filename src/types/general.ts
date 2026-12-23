@@ -10,7 +10,9 @@ import {
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./add_file_params";
 
 // add your custom type here
-// Every provider has exactly one value; that value is what `getProvider()` returns.
+// Every value identifies an adapter: a way to connect to a storage provider. So one provider can
+// have several values, e.g. B2, B2_S3 and B2F for Backblaze. Every adapter has exactly one value;
+// that value is what `getProvider()` returns.
 // The alias members (GCS, BACKBLAZE, BACKBLAZE_S3, CLOUDFLARE) share the value of their
 // canonical member so that comparisons like `getProvider() === Provider.CLOUDFLARE` keep working.
 export enum Provider {
@@ -25,6 +27,7 @@ export enum Provider {
   BACKBLAZE = "b2", // alias of B2
   B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterBackblazeS3
   BACKBLAZE_S3 = "b2-s3", // alias of B2_S3
+  B2F = "b2f", // Backblaze B2 using native API with the functional example AdapterBackblazeB2F
   MINIO = "minio", // Minio using native API with AdapterMinio
   MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterMinioS3
   CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterCubbitS3

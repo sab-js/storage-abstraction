@@ -18,7 +18,9 @@ export type ConfigScenario = {
   provider: Provider;
   // "real": the real service, "emulator": a container in tests/emulators, "any": both
   target: "real" | "emulator" | "any";
-  // the scenario that runs the full test suite for its provider; exactly one per provider and target
+  // the scenario that runs the full test suite for its provider; at most one per provider and
+  // target. A provider without a default scenario (b2f) only runs in the smoke test, unless it is
+  // selected with TEST_PROVIDERS, see getSuiteScenarios() in getScenarios.ts
   default?: boolean;
   // env vars the scenario needs; if one is missing the scenario is skipped, or fails in strict
   // mode (see getScenarios.ts)
@@ -350,15 +352,16 @@ const services: Array<ConfigScenario> = [
       applicationKey: env.B2_APPLICATION_KEY,
     }),
   },
-  // Backblaze B2 with the functional adapter (src/AdapterBackblazeB2F.ts); it reports
-  // Provider.B2 as its provider. Run the full suite with TEST_PROVIDERS="b2:functional"
+  // Backblaze B2 with the functional example adapter (src/AdapterBackblazeB2F.ts). It isn't
+  // published as a package, so it has no default scenario: it only runs in the smoke test, and
+  // runs the full suite with TEST_PROVIDERS=b2f
   {
-    id: "b2:functional",
-    provider: Provider.B2,
+    id: "b2f",
+    provider: Provider.B2F,
     target: "real",
     requires: ["B2_APPLICATION_KEY_ID", "B2_APPLICATION_KEY"],
     config: () => ({
-      provider: "b2f",
+      provider: Provider.B2F,
       applicationKeyId: env.B2_APPLICATION_KEY_ID,
       applicationKey: env.B2_APPLICATION_KEY,
     }),

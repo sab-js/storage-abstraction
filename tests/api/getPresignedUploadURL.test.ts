@@ -39,6 +39,7 @@ async function upload(
       });
     // the native B2 API: an upload url with an authorization token
     case Provider.B2:
+    case Provider.B2F:
       return fetch(url, {
         method: "POST",
         body: new Uint8Array(body),
@@ -89,7 +90,7 @@ for (const scenario of getSuiteScenarios()) {
     });
 
     // documented: an upload url of the native B2 API is valid for 24 hours, expiresIn is ignored
-    if (scenario.provider !== Provider.B2) {
+    if (scenario.provider !== Provider.B2 && scenario.provider !== Provider.B2F) {
       it(
         "returns a url that doesn't upload a file after it has expired",
         { skip: scenario.limitations?.expiredUrls },

@@ -134,6 +134,7 @@ export enum Provider {
   BACKBLAZE = "b2", // alias of B2
   B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
   BACKBLAZE_S3 = "b2-s3", // alias of B2_S3
+  B2F = "b2f", // Backblaze B2 using native API with the functional example adapter, not published as a package
   MINIO = "minio", // Minio using native API with AdapterMinio
   MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterAmazonS3
   CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterAmazonS3

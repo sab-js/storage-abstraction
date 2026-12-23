@@ -29,6 +29,7 @@ Emulator configs are the scenarios with `target: "emulator"` in `tests/helpers/s
 | AdapterMinioS3      | `minio-s3`  | @aws-sdk/client-s3    | play.min.io            | as long as available; public credentials, anyone can delete the buckets |
 | AdapterMinio        | `minio`     | minio                 | play.min.io            | as long as available; public credentials, anyone can delete the buckets |
 | AdapterBackblazeB2  | `b2`        | backblaze-b2          | Backblaze B2           |                                                                         |
+| AdapterBackblazeB2F | `b2f`       | backblaze-b2          | Backblaze B2           | the functional example adapter, not published as a package              |
 | AdapterAzureBlob    | `azure`     | @azure/storage-blob   | Microsoft Blob Storage |                                                                         |
 | AdapterGoogleCloud  | `gs`        | @google-cloud/storage | Google Cloud Service   |                                                                         |
 
@@ -44,16 +45,17 @@ Every way to log in is a scenario in `tests/helpers/scenarios.ts`, with an id li
 
 `TEST_PROVIDERS` accepts provider ids and scenario ids; `TEST_PROVIDERS=azure:sas-token` runs all tests with that scenario. In the workflow `test-real-services.yml` use the `scenarios` input for this. A scenario whose env vars are missing is skipped (loose mode, the default), or fails with `TEST_STRICT=true` (strict mode, used in CI).
 
-| Provider  | Emulator scenarios                            | Real service scenarios                                                                  |
-| --------- | --------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `local`   | **default**                                   | **default**                                                                             |
-| S3 family | **default**                                   | **default**                                                                             |
-| `minio`   | **default**                                   | **default**                                                                             |
-| `b2`      | none                                          | **default**                                                                             |
+| Provider  | Emulator scenarios                            | Real service scenarios                                  |
+| --------- | --------------------------------------------- | ------------------------------------------------------- |
+| `local`   | **default**                                   | **default**                                             |
+| S3 family | **default**                                   | **default**                                             |
+| `minio`   | **default**                                   | **default**                                             |
+| `b2`      | none                                          | **default**                                             |
+| `b2f`     | none                                          | b2f (no default)                                        |
 | `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, entra-id |
-| `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client                                             |
+| `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client             |
 
-Default scenarios in bold; the S3 family is `aws`, `s3`, `b2-s3`, `r2`, `cubbit` and `minio-s3`.
+Default scenarios in bold; `b2f` has no default scenario, so it only runs in the smoke test, and runs all tests with `TEST_PROVIDERS=b2f`. The S3 family is `aws`, `s3`, `b2-s3`, `r2`, `cubbit` and `minio-s3`.
 
 Possible replacement for play.min.io: AIStor Free (`quay.io/minio/aistor/minio`) in a Docker container on the GitHub runner. AIStor Free is limited to a single node and needs a license file, which would be stored as a secret.
 

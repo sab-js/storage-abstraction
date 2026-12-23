@@ -40,6 +40,7 @@ export function getBucketProbe(storage: Storage): Probe {
     case Provider.MINIO:
       return { exists: (n) => client.bucketExists(n) };
     case Provider.B2:
+    case Provider.B2F:
       return {
         // b2_list_buckets returns 200 with an empty list for unknown names; it doesn't throw
         exists: async (n) => {

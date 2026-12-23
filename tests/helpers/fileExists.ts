@@ -49,6 +49,7 @@ export function getFileProbe(storage: Storage): FileProbe {
           ),
       };
     case Provider.B2:
+    case Provider.B2F:
       return {
         // B2 has no "head file by name" call: resolve the bucket id, then list file names
         // starting at `f` and check whether the first hit is an exact match.

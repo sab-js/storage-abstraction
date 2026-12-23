@@ -27,7 +27,7 @@ export const adapterClasses: { [id: string]: Array<string> } = {
 
 // or here for functional adapters
 export const adapterFunctions: { [id: string]: Array<string> } = {
-  b2f: ["AdapterBackblazeB2F", "@sab-js/adapter-backblaze-b2f"],
+  [Provider.B2F]: ["AdapterBackblazeB2F", "@sab-js/adapter-backblaze-b2f"],
 };
 
 // The adapters used to be published under the @tweedegolf scope; returns the old package

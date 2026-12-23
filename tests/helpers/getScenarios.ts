@@ -11,7 +11,8 @@
 // Without TEST_PROVIDERS all providers are selected.
 //
 // - getSuiteScenarios(): for the functional tests; per selected provider its default scenario,
-//   or the scenario(s) that are explicitly selected by id
+//   or the scenario(s) that are explicitly selected by id. A provider without a default
+//   scenario (b2f) runs its scenarios only if TEST_PROVIDERS names it
 // - getExtraScenarios(): for tests/api/configScenarios.test.ts; the other scenarios (the other
 //   ways to log in) of the selected providers, or the ones that are explicitly selected by id.
 //   Default scenarios are left out, the functional tests already run them.
@@ -75,18 +76,27 @@ function listProviders(): string {
   return [...new Set(available.map((s) => s.provider))].join(", ");
 }
 
-function select(byProvider: (provider: string) => Array<ConfigScenario>): Array<ConfigScenario> {
+// `named` is true if TEST_PROVIDERS names the provider, false if all providers are selected
+function select(
+  byProvider: (provider: string, named: boolean) => Array<ConfigScenario>
+): Array<ConfigScenario> {
+  const named = getSelection();
   const selection: Selection =
-    getSelection() ??
+    named ??
     [...new Set(available.map((s) => s.provider))].map((provider) => ({ provider, id: null }));
   const result = selection.flatMap(({ provider, id }) =>
-    id === null ? byProvider(provider) : available.filter((s) => s.id === id)
+    id === null ? byProvider(provider, named !== null) : available.filter((s) => s.id === id)
   );
   return [...new Set(result)];
 }
 
 export function getSuiteScenarios(): Array<ConfigScenario> {
-  return select((provider) => available.filter((s) => s.provider === provider && s.default));
+  return select((provider, named) => {
+    const scenarios = available.filter((s) => s.provider === provider);
+    const defaults = scenarios.filter((s) => s.default);
+    // without a default scenario, run the provider's scenarios only if it's named
+    return defaults.length > 0 || !named ? defaults : scenarios;
+  });
 }
 
 export function getExtraScenarios(): Array<ConfigScenario> {
