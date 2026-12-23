@@ -141,6 +141,8 @@ The project id is read from the key, unless you set `projectId` in the config.
 
 For other types of credentials, for instance workload identity federation, create the auth client yourself and pass it in as `authClient`. The adapter passes it on as is.
 
+Also set `projectId`: `@google-cloud/storage` doesn't get the project id from the auth client. Without it, the calls that need a project id, like `listBuckets` and `createBucket`, have to find it elsewhere, for instance in the environment variable `GOOGLE_CLOUD_PROJECT`, and fail or wait a long time if they can't.
+
 ```typescript
 import { ExternalAccountClient } from "google-auth-library";
 

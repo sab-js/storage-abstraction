@@ -142,9 +142,25 @@ jobs:
         env:
           GOOGLE_CLOUD_KEY_FILE: ${{ secrets.GOOGLE_CLOUD_KEY_FILE }}
         run: |
-          printf '%s' "$GOOGLE_CLOUD_KEY_FILE" > "$RUNNER_TEMP/gcs-key.json"
-          # used by all Google scenarios; only gs:adc lets the SDK read it from the environment
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/gcs-key.json" >> "$GITHUB_ENV"
+          key_file="$RUNNER_TEMP/gcs-key.json"
+          printf '%s' "$GOOGLE_CLOUD_KEY_FILE" > "$key_file"
+          # used by gs:adc, gs:key-file and gs:auth-client; only gs:adc lets the SDK read it from
+          # the environment
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$key_file" >> "$GITHUB_ENV"
+          # gs:credentials reads the values from separate env vars; they come from the same
+          # secret, so there is only one key to rotate. Every line of the private key is masked
+          # in the log; the multiline value uses a random delimiter.
+          jq -r .private_key "$key_file" | while IFS= read -r line; do
+            if [ -n "$line" ]; then echo "::add-mask::$line"; fi
+          done
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "GOOGLE_CLOUD_PROJECT_ID=$(jq -r .project_id "$key_file")"
+            echo "GOOGLE_CLIENT_EMAIL=$(jq -r .client_email "$key_file")"
+            echo "GOOGLE_PRIVATE_KEY<<$delimiter"
+            jq -r .private_key "$key_file"
+            echo "$delimiter"
+          } >> "$GITHUB_ENV"
 
       # run the test files one at a time: uniqueBucketName() is based on the current time,
       # so test files that run in parallel could create buckets with the same name

@@ -58,6 +58,13 @@ export const AMBIENT_ENV = [
   "GOOGLE_APPLICATION_CREDENTIALS",
   "GOOGLE_CLOUD_PROJECT",
   "GCLOUD_PROJECT",
+  // google-auth-library also reads these lowercase variants
+  "google_application_credentials",
+  "google_cloud_project",
+  "gcloud_project",
+  // @google-cloud/storage sends every request to this emulator if it's set; the gs emulator
+  // scenario uses apiEndpoint instead
+  "STORAGE_EMULATOR_HOST",
   "AZURE_CLIENT_ID",
   "AZURE_TENANT_ID",
   "AZURE_CLIENT_SECRET",
@@ -397,25 +404,23 @@ const services: Array<ConfigScenario> = [
     config: () => ({ provider: Provider.GS, keyFilename: env.GOOGLE_APPLICATION_CREDENTIALS }),
   },
   {
-    // the content of the key file passed as an object; the adapter creates a JWT client from it
+    // the email and private key of a service account passed as an object, read from env vars
+    // like on platforms without a key file; the adapter creates a JWT client from it. The names
+    // differ from the env vars the SDK reads by itself (see AMBIENT_ENV).
     id: "gs:credentials",
     provider: Provider.GS,
     target: "real",
-    requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
-    config: () => {
-      const key = JSON.parse(
-        fs.readFileSync(env.GOOGLE_APPLICATION_CREDENTIALS as string, "utf-8")
-      );
-      return {
-        provider: Provider.GS,
-        projectId: key.project_id,
-        credentials: { client_email: key.client_email, private_key: key.private_key },
-      };
-    },
+    requires: ["GOOGLE_CLOUD_PROJECT_ID", "GOOGLE_CLIENT_EMAIL", "GOOGLE_PRIVATE_KEY"],
+    config: () => ({
+      provider: Provider.GS,
+      projectId: env.GOOGLE_CLOUD_PROJECT_ID,
+      credentials: { client_email: env.GOOGLE_CLIENT_EMAIL, private_key: env.GOOGLE_PRIVATE_KEY },
+    }),
   },
   {
     // your own auth client, which the adapter passes on as is; for credential types other than a
-    // service account key (e.g. workload identity federation) this is the way to go
+    // service account key (e.g. workload identity federation) this is the way to go. The
+    // projectId is required: the SDK doesn't get it from the auth client.
     id: "gs:auth-client",
     provider: Provider.GS,
     target: "real",
@@ -442,7 +447,11 @@ const services: Array<ConfigScenario> = [
     target: "real",
     default: true,
     // in both lists on purpose: `requires` skips the scenario if the variable isn't set,
-    // `ambientEnv` puts it back in process.env (where the SDK looks for it) during this scenario
+    // `ambientEnv` puts it back in process.env (where the SDK looks for it) during this scenario.
+    // The project id is part of ADC too: the SDK takes it from GCLOUD_PROJECT or
+    // GOOGLE_CLOUD_PROJECT first, and only then from the key file (then the gcloud CLI and the
+    // metadata server). A key file contains the project id, so these two aren't needed here; if
+    // they are set, they override the project id of the key file, as they do for users.
     requires: ["GOOGLE_APPLICATION_CREDENTIALS"],
     ambientEnv: ["GOOGLE_APPLICATION_CREDENTIALS", "GOOGLE_CLOUD_PROJECT", "GCLOUD_PROJECT"],
     config: () => ({ provider: Provider.GS }),
