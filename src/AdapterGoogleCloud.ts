@@ -82,7 +82,8 @@ export class AdapterGoogleCloud extends AbstractAdapter {
    * they accept any type of credential configuration, and some types make the library fetch URLs,
    * read files or run programs. For these options the adapter therefore creates the auth client
    * itself, as Google recommends: it only accepts service account keys and creates a JWT client
-   * for them. Without these options the config is passed on as is: with `authClient` your own
+   * for them. A key without `type` counts as a service account key, like the credentials object
+   * of @google-cloud/storage ({ client_email, private_key }); any other type is refused. Without these options the config is passed on as is: with `authClient` your own
    * client is used, otherwise Application Default Credentials.
    */
   private getStorageOptions(): StorageOptionsResult {
@@ -114,7 +115,11 @@ export class AdapterGoogleCloud extends AbstractAdapter {
         return { value: null, error: `could not read key file "${file}": ${getErrorMessage(e)}` };
       }
     }
-    if (key === null || typeof key !== "object" || key.type !== "service_account") {
+    if (
+      key === null ||
+      typeof key !== "object" ||
+      (typeof key.type !== "undefined" && key.type !== "service_account")
+    ) {
       return {
         value: null,
         error: `${given[0]} only accepts a service account key, got type "${key?.type}"; for other credential types use Application Default Credentials or pass an authClient`,

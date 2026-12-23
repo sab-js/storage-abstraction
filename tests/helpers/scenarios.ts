@@ -405,8 +405,9 @@ const services: Array<ConfigScenario> = [
   },
   {
     // the email and private key of a service account passed as an object, read from env vars
-    // like on platforms without a key file; the adapter creates a JWT client from it. The names
-    // differ from the env vars the SDK reads by itself (see AMBIENT_ENV).
+    // like on platforms without a key file; the adapter creates a JWT client from it.
+    // GOOGLE_CLOUD_PROJECT_ID instead of GOOGLE_CLOUD_PROJECT, which the SDK reads by itself (see
+    // AMBIENT_ENV); the SDK doesn't read env vars for the client email and private key.
     id: "gs:credentials",
     provider: Provider.GS,
     target: "real",
@@ -414,6 +415,7 @@ const services: Array<ConfigScenario> = [
     config: () => ({
       provider: Provider.GS,
       projectId: env.GOOGLE_CLOUD_PROJECT_ID,
+      // without `type`, which the adapter then treats as a service account key
       credentials: { client_email: env.GOOGLE_CLIENT_EMAIL, private_key: env.GOOGLE_PRIVATE_KEY },
     }),
   },

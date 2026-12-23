@@ -122,9 +122,9 @@ const s = new Storage({
 // or with an object, e.g. with values from environment variables
 const s = new Storage({
   provider: Provider.GCS,
+  projectId: "your-project-id",
+  // `type: "service_account"` is optional
   credentials: {
-    type: "service_account",
-    project_id: "your-project-id",
     client_email: process.env.GOOGLE_CLIENT_EMAIL, // your-service-account@your-project-id.iam.gserviceaccount.com
     // line breaks in env vars are often stored as "\n"
     private_key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, "\n"),
@@ -135,7 +135,7 @@ const s = new Storage({
 The project id is read from the key, unless you set `projectId` in the config.
 
 > [!NOTE]
-> Since version 11, `google-auth-library` has deprecated the options `keyFilename`, `keyFile` and `credentials`. These options accept any type of credential configuration, and some types make the library fetch URLs, read files or run programs; a security risk if the configuration comes from a source you don't control. That's why the adapter doesn't pass these options on to `@google-cloud/storage`. It creates the auth client itself, as Google recommends: it only accepts a service account key (`"type": "service_account"`) and creates a `JWT` client for it. Any other type of credential configuration results in a config error.
+> Since version 11, `google-auth-library` has deprecated the options `keyFilename`, `keyFile` and `credentials`. These options accept any type of credential configuration, and some types make the library fetch URLs, read files or run programs; a security risk if the configuration comes from a source you don't control. That's why the adapter doesn't pass these options on to `@google-cloud/storage`. It creates the auth client itself, as Google recommends: it only accepts a service account key (`"type": "service_account"`) and creates a `JWT` client for it. A key without `type` also counts as a service account key, so `{ client_email, private_key }` works too. Any other type of credential configuration results in a config error.
 
 ### Your own auth client
 

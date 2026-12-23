@@ -101,6 +101,15 @@ describe("Google Cloud credentials", () => {
     assert.equal(await storage.getServiceClient().getProjectId(), "config-project");
   });
 
+  it("credentials without type: treated as a service account key", async () => {
+    const { client_email, private_key } = serviceAccountKey;
+    const { storage } = create({ credentials: { client_email, private_key }, projectId: "p" });
+    assert.equal(storage.configError, null);
+    const client = await authClientOf(storage);
+    assert.ok(client instanceof JWT);
+    assert.equal(client.email, client_email);
+  });
+
   it("refuses a credential config that isn't a service account key", () => {
     for (const config of [{ keyFilename: externalPath }, { credentials: externalAccountConfig }]) {
       const { storage } = create(config);

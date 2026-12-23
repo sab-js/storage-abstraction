@@ -2,7 +2,7 @@
 
 - read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
 - for the options `keyFilename`, `keyFile` and `credentials` the adapter creates the auth client itself, because `google-auth-library` 11 has deprecated these options; this removes the deprecation warning
-- `keyFilename`, `keyFile` and `credentials` only accept a service account key (`"type": "service_account"`); any other type of credential configuration, a missing key file or an invalid key results in a config error
+- `keyFilename`, `keyFile` and `credentials` only accept a service account key (`"type": "service_account"`, or no `type`, so `{ client_email, private_key }` works too); any other type of credential configuration, a missing key file or an invalid key results in a config error
 - new option `authClient` for your own auth client from `google-auth-library`, e.g. for workload identity federation
 - using more than one of `keyFilename`, `keyFile`, `credentials` and `authClient` results in a config error
 - `getProvider()` returns `"gs"` instead of `"gcs"`; `Provider.GCS` is now an alias with the value `"gs"`, so comparisons with `Provider.GCS` keep working

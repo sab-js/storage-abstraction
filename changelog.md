@@ -26,7 +26,7 @@ The API hasn't changed, but some fixes change the behaviour of existing code. Up
 - **Node.js**: all packages require Node.js 22 or newer. npm only warns by default, but the installation fails with `engine-strict` and in some pnpm and Yarn setups.
 - **Google Cloud: `getProvider()` returns `"gs"` instead of `"gcs"`**. Compare with `Provider.GS` or `Provider.GCS` (both `"gs"` now) instead of the string `"gcs"`.
 - **Google Cloud: credentials**
-  - `keyFilename`, `keyFile` and `credentials` only accept a service account key; other credential types (e.g. `authorized_user` from `gcloud auth application-default login`, or `external_account`) result in a config error. Use Application Default Credentials, or pass your own client as `authClient`.
+  - `keyFilename`, `keyFile` and `credentials` only accept a service account key (a key without `type` counts as one); other credential types (e.g. `authorized_user` from `gcloud auth application-default login`, or `external_account`) result in a config error. Use Application Default Credentials, or pass your own client as `authClient`.
   - using more than one of `keyFilename`, `keyFile`, `credentials` and `authClient` results in a config error
   - a key file that doesn't exist or can't be read results in a config error when the Storage is created, instead of an error at the first request
 - **MinIO**: in a config url `port`, `useSSL` and `region` were ignored, the adapter always connected over SSL on port 443. Check that these parameters are correct, or remove them.
