@@ -126,8 +126,8 @@ dirs.forEach((dir) => {
   }
 
   if (changes.length > 0) {
-    // keep the 2 space indentation and the missing newline at the end of the file
-    fs.writeFileSync(file, JSON.stringify(pkg, null, 2));
+    // 2 space indentation and a newline at the end, like npm and Prettier write it
+    fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + "\n");
   }
   console.log(`${pkg.name}: ${changes.length === 0 ? "up to date" : changes.join(", ")}`);
 });
