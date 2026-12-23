@@ -406,7 +406,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
 
       let action: "write" | "read" | "delete" | "resumable" = "write";
       if (typeof options.action !== "undefined") {
-        action = options.version;
+        action = options.action;
       }
       if (
         action !== "write" &&
@@ -416,7 +416,7 @@ export class AdapterGoogleCloud extends AbstractAdapter {
       ) {
         return {
           value: null,
-          error: `${action} is not valid: version must be either 'write', 'read', 'delete' or 'resumable'`,
+          error: `${action} is not valid: action must be either 'write', 'read', 'delete' or 'resumable'`,
         };
       }
 
