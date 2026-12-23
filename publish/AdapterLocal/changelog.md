@@ -6,6 +6,10 @@
 - the option `mode` was ignored, the mode was always `0o777`; an invalid mode still falls back to `0o777`
 - config urls: the provider is stored as `provider` instead of `type`
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- `createBucket(options)` without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored
+- `createBucket()` without a bucket name also checks the name of the selected bucket
+- `deleteBucket()` without a bucket name returns a message instead of an error if the selected bucket doesn't exist, like `deleteBucket(name)`
+- the adapter copies the options that you pass, and the `params` of `addFile`, so it no longer changes your objects; `addFile` with `origPath` closes the file also if the upload fails
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` instead of `type`
 

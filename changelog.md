@@ -33,6 +33,9 @@ The API hasn't changed, but some fixes change the behaviour of existing code. Up
 - **S3 adapters**: in a config url `"true"` and `"false"` become booleans. `forcePathStyle=false` used to be the string `"false"`, which counts as true, so path style urls were used anyway; now virtual-hosted style urls are used.
 - **Local**: the option `mode` was ignored and directories always got mode `0o777`; now the configured mode is used.
 - **Local, MinIO and Azure: `listFiles`** returns at most `numFiles` files, like the other adapters. Without `numFiles` that is at most 10,000 files; before, these adapters always returned all files.
+- **All adapters: `createBucket(options)`** without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored and the selected bucket was created with the default settings. `createBucket()` also checks the name of the selected bucket, like a name that you pass.
+- **All adapters: `deleteBucket()`** without a bucket name returns a message as `value` if the selected bucket doesn't exist, like `deleteBucket(name)` does; before, it returned an error.
+- **Backblaze B2: `fileExists`** returns an error if the check itself fails, for instance because of a network error; before, it returned `false`.
 - **`storage.config` of a config url**: the local, MinIO, Google Cloud and Backblaze B2 adapters store the provider as `provider` instead of `type`.
 - **Config urls**: the values in the query string, the username and the password are URL decoded, e.g. `%2F` becomes `/`. A password may contain `:`, so in `key:secret:9000@bucket` the password is now `secret:9000` instead of `secret`. No adapter uses a port in that place; the MinIO adapter reads the port from the query string (`?port=9000`).
 
@@ -47,14 +50,21 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 - S3 adapters: `"true"`, `"false"` and `maxAttempts` in a config url are converted to booleans and a number
 - Azure: a connection string and a SAS token can be passed in a config url; `clearBucket` didn't remove files in subdirectories
 - Local, MinIO and Azure: `listFiles` ignored `numFiles`
+- all adapters: `createBucket(options)` without a bucket name uses the options; the adapters no longer change the options and the `params` that you pass
+- Backblaze B2: `sizeOf`, `fileExists`, `getFileAsStream` and `removeFile` didn't find a file in a bucket with more than 1000 files
+- Google Cloud: the option `action` of `getPresignedUploadURL` couldn't be set
 - all adapters: fixes in parsing config urls; the provider is stored as `provider` instead of `type`
 
 ### Repository
 
 - the tests use the Node.js test runner instead of Jasmine; they run against local emulators in Docker (on every pull request) and against the real services (weekly)
 - config scenarios: the tests cover every way to log in, e.g. a SAS token for Azure or Application Default Credentials for Google Cloud
-- unit tests for parsing config urls and for the Google Cloud credentials
+- unit tests for parsing config urls, for the Google Cloud credentials (including signing urls) and for parsing the arguments of the API methods
 - tests for every API method, and scenario tests: the life of a file, the selected bucket, special file names, many files and a public bucket
+- tests for uploading with a presigned upload url (per provider), for expired signed and presigned upload urls and for `checkIfBucketExists: false`
+- the old tests in `tests_old` are removed
+- the arguments of the API methods are parsed in `src/arguments.ts`, which every adapter package contains
+- the functional Backblaze B2 adapter (`src/AdapterBackblazeB2F.ts`, provider `b2f`) is a complete example of an adapter without classes; it isn't published as a package, the test scenario `b2f` runs the tests with it (`TEST_PROVIDERS=b2f`)
 - `npm run check-packages` checks that every package contains all files it imports and declares all its dependencies; runs in CI and before publishing
 - the publish workflow only publishes from `main`
 - the build scripts moved to the `scripts` folder; `CONTRIBUTING.md` explains how to add an adapter and how to run the tests; other documentation moved to the `docs` folder

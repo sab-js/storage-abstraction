@@ -5,6 +5,10 @@
 - `clearBucket` didn't remove files in subdirectories
 - config urls: a connection string (`connectionString`) and a SAS token (`sasToken`, URL encoded because it contains `&`) can be passed in the query string
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- `createBucket(options)` without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored
+- `createBucket()` without a bucket name also checks the name of the selected bucket
+- `deleteBucket()` without a bucket name returns a message instead of an error if the selected bucket doesn't exist, like `deleteBucket(name)`
+- the adapter copies the options that you pass, and the `params` of `addFile`, so it no longer changes your objects; `addFile` with `origPath` closes the file also if the upload fails
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` instead of `type`, corrected the name of the config interface (`AdapterConfigAzureBlob`); explains all ways to log in passwordless and the data role the identity needs
 

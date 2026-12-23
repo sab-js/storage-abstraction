@@ -3,6 +3,15 @@
 - read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
 - config urls: the provider is stored as `provider` instead of `type`
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
+- `sizeOf`, `fileExists`, `getFileAsStream` and `removeFile` didn't find a file in a bucket with more than 1000 files
+- `removeFile` returned no error if listing the files failed
+- `createBucket` changed the options that you passed, and threw an exception instead of returning an error for some errors
+- `fileExists` returns an error if the check fails, for instance because of a network error; before, it returned `false`
+- `getPresignedUploadURL` threw an exception instead of returning an error if Backblaze returned no upload url
+- `createBucket(options)` without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored
+- `createBucket()` without a bucket name also checks the name of the selected bucket
+- `deleteBucket()` without a bucket name returns a message instead of an error if the selected bucket doesn't exist, like `deleteBucket(name)`
+- the adapter copies the options that you pass, and the `params` of `addFile`, so it no longer changes your objects; `addFile` with `origPath` closes the file also if the upload fails
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` instead of `type`, corrected the name of the config interface (`AdapterConfigBackblazeB2`)
 
