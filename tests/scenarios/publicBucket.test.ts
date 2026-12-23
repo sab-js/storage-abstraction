@@ -48,5 +48,21 @@ for (const scenario of getSuiteScenarios()) {
       const body = Buffer.from(await response.arrayBuffer());
       assert.ok(body.equals(await fs.promises.readFile(dataPath("image1.jpg"))));
     });
+
+    it("returns a public url of a file in a subdirectory that gives the file", async () => {
+      const targetPath = "subdir/image1.jpg";
+      ok(
+        await sab.storage.addFileFromPath({
+          bucketName,
+          origPath: dataPath("image1.jpg"),
+          targetPath,
+        })
+      );
+      const url = ok(await sab.storage.getPublicURL(bucketName, targetPath));
+      const response = await fetch(url);
+      assert.equal(response.status, 200);
+      const body = Buffer.from(await response.arrayBuffer());
+      assert.ok(body.equals(await fs.promises.readFile(dataPath("image1.jpg"))));
+    });
   });
 }

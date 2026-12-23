@@ -10,6 +10,20 @@ for (const scenario of getSuiteScenarios()) {
     const sab = useScenario(scenario);
     const bucketName = useBucket(sab, scenario, { "image1.jpg": "image1.jpg" });
 
+    it("returns an error for a file that doesn't exist", async () => {
+      const r = await sab.storage.getPublicURL(bucketName, "missing.jpg", { noCheck: true });
+      assert.notEqual(r.error, null);
+      assert.equal(r.value, null);
+    });
+
+    it("returns an error for a bucket that doesn't exist", async () => {
+      const r = await sab.storage.getPublicURL(`${bucketName}-missing`, "image1.jpg", {
+        noCheck: true,
+      });
+      assert.notEqual(r.error, null);
+      assert.equal(r.value, null);
+    });
+
     // documented: Cloudflare R2 only has public urls with a custom domain
     if (scenario.provider === Provider.R2) {
       it("returns an error, this provider has no public urls", async () => {

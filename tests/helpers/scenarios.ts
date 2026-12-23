@@ -33,8 +33,14 @@ export type ConfigScenario = {
   todo?: string;
   // features the service (usually an emulator) doesn't support; the tests of a feature are
   // skipped with the reason given here
-  // (publicBuckets: creating a public bucket, bucketIsPublic: checking if a bucket is public)
-  limitations?: { signedUrls?: string; publicBuckets?: string; bucketIsPublic?: string };
+  // (publicBuckets: creating a public bucket, bucketIsPublic: checking if a bucket is public,
+  // expiredUrls: rejecting a signed or presigned upload url after it has expired)
+  limitations?: {
+    signedUrls?: string;
+    publicBuckets?: string;
+    bucketIsPublic?: string;
+    expiredUrls?: string;
+  };
   // lazy, so that env vars are read when the scenario runs
   config: () => StorageAdapterConfig | string;
 };
@@ -119,6 +125,7 @@ function s3Emulator(provider: Provider): Array<ConfigScenario> {
       default: true,
       limitations: {
         publicBuckets: "S3Mock doesn't support public access blocks and bucket policies",
+        expiredUrls: "S3Mock doesn't check signatures, so it accepts expired urls",
       },
       config: () => ({
         provider,

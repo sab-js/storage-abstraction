@@ -5,6 +5,7 @@ import { dataPath } from "../helpers/paths";
 import { ok } from "../helpers/ok";
 import { getFileProbe } from "../helpers/fileExists";
 import { streamToBuffer } from "../helpers/streamToBuffer";
+import { Storage } from "../../src/Storage";
 import {
   getSuiteScenarios,
   scenarioOptions,
@@ -108,6 +109,25 @@ for (const scenario of getSuiteScenarios()) {
         sab.storage.setSelectedBucket(null);
       }
       assert.equal(await getFileProbe(sab.storage).exists(bucketName, targetPath), true);
+    });
+
+    // A new Storage, so that the request that skips the bucket check is also the first request
+    // of the adapter; it must not rely on an earlier request, for instance to log in.
+    it("adds and reads a file with checkIfBucketExists: false", async () => {
+      const storage = new Storage(scenario.config());
+      const targetPath = "unchecked/image1.jpg";
+      const options = { checkIfBucketExists: false };
+      ok(
+        await storage.addFileFromPath({
+          bucketName,
+          origPath: dataPath("image1.jpg"),
+          targetPath,
+          options,
+        })
+      );
+      const stream = ok(await storage.getFileAsStream(bucketName, targetPath, options));
+      const body = await fs.promises.readFile(dataPath("image1.jpg"));
+      assert.ok((await streamToBuffer(stream)).equals(body));
     });
 
     it("returns an error for a file that doesn't exist", async () => {
