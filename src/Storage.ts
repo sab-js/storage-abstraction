@@ -99,7 +99,7 @@ export class Storage implements IAdapter {
       try {
         module = require(adapterPath);
       } catch (e) {
-        module = require(require(path.join(__dirname, adapterPath)));
+        module = require(path.join(__dirname, adapterName));
       }
       this._adapter = module.createAdapter(config);
     }
