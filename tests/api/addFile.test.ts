@@ -84,7 +84,7 @@ for (const scenario of getSuiteScenarios()) {
 
     // A new Storage, so that the request that skips the bucket check is also the first request
     // of the adapter; it must not rely on an earlier request, for instance to log in.
-    it("adds and reads a file with checkIfBucketExists: false", async () => {
+    it("adds, reads and removes a file with checkIfBucketExists: false", async () => {
       const storage = new Storage(scenario.config());
       const targetPath = "unchecked/image1.jpg";
       const options = { checkIfBucketExists: false };
@@ -92,6 +92,10 @@ for (const scenario of getSuiteScenarios()) {
       const stream = ok(await storage.getFileAsStream(bucketName, targetPath, options));
       const body = await fs.promises.readFile(dataPath("image1.jpg"));
       assert.ok((await streamToBuffer(stream)).equals(body));
+      assert.equal(ok(await storage.fileExists(bucketName, targetPath, options)), true);
+      assert.equal(ok(await storage.sizeOf(bucketName, targetPath, options)), body.length);
+      ok(await storage.removeFile(bucketName, targetPath, options));
+      assert.equal(ok(await storage.fileExists(bucketName, targetPath, options)), false);
     });
 
     it("returns an error for a file that doesn't exist", async () => {

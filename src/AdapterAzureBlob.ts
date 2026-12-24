@@ -304,28 +304,24 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
     try {
-      let readStream: undefined | Readable;
-      if (typeof (params as FileBufferParams).buffer !== "undefined") {
-        readStream = new Readable();
-        readStream._read = (): void => {}; // _read is required but you can noop it
-        readStream.push((params as FileBufferParams).buffer);
-        readStream.push(null);
-      } else if (typeof (params as FileStreamParams).stream !== "undefined") {
-        readStream = (params as FileStreamParams).stream;
-      }
-      if (typeof readStream === "undefined") {
-        return { value: null, error: `could not read local file, buffer or stream` };
-      }
       const file = this._client
         .getContainerClient(params.bucketName as string)
         .getBlobClient(params.targetPath)
         .getBlockBlobClient();
-      const writeStream = await file.uploadStream(readStream, 64000, 20, params.options);
-      if (writeStream.errorCode) {
-        return { value: null, error: writeStream.errorCode };
+      let response;
+      if (typeof (params as FileBufferParams).buffer !== "undefined") {
+        // a buffer goes in a single request up to 256 MB, larger buffers in blocks
+        response = await file.uploadData((params as FileBufferParams).buffer, params.options);
+      } else if (typeof (params as FileStreamParams).stream !== "undefined") {
+        // the size of a stream isn't known, so it always goes in blocks
+        response = await file.uploadStream((params as FileStreamParams).stream, 64000, 20, params.options);
       } else {
-        return { value: "ok", error: null };
+        return { value: null, error: `could not read local file, buffer or stream` };
       }
+      if (response.errorCode) {
+        return { value: null, error: response.errorCode };
+      }
+      return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }

@@ -275,7 +275,9 @@ export interface IAdapter {
    * @param bucketName name of the bucket where the file is stored
    * @param fileName name of the file to be removed
    */
-  removeFile(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObject>;
+  removeFile(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObject>;
 
   /**
    * @param bucketName
@@ -291,7 +293,9 @@ export interface IAdapter {
    * @param fileName name of the file
    * @returns the size of the file in bytes
    */
-  sizeOf(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectNumber>;
+  sizeOf(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObjectNumber>;
 
   /**
    * @param bucketName name of the bucket
@@ -310,7 +314,9 @@ export interface IAdapter {
    * @param fileName name of the file
    * @returns boolean
    */
-  fileExists(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectBoolean>;
+  fileExists(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObjectBoolean>;
 
   /**
    * @param bucketName name of the bucket where the file is stored

@@ -616,8 +616,8 @@ The `bucketName` arg is optional; if you don't pass a value the selected bucket 
 
 ```typescript
 fileExists(...args:
-  [bucketName: string, fileName: string] |
-  [fileName: string]
+  [bucketName: string, fileName: string, options?: Options] |
+  [fileName: string, options?: Options]
 ): Promise<ResultObjectBoolean>;
 ```
 
@@ -627,7 +627,9 @@ return type:
 export type ResultObjectBoolean = { error: string | null; value: boolean | null };
 ```
 
-Check whether a file exists or not. If the call succeeds the `value` key will hold a boolean value.
+Check whether a file exists or not. If the call succeeds the `value` key will hold a boolean value. A directory isn't a file: for the name of a directory the value is `false`.
+
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
@@ -926,6 +928,8 @@ export interface ResultObject {
 
 Returns a presigned upload URL that you can use to upload a file without having to log in to the cloud storage service.
 
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
+
 The key `bucketName` is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
 The way presigned upload URLs are implemented in the various cloud storage services differs a lot. Below code examples for the supported services:
@@ -1198,7 +1202,7 @@ getFileAsReadable("bucket-name", "image.png", { start: 2000 }); // &rarr; reads 
 
 ```typescript
 removeFile(...args:
-  [bucketName: string, fileName: string] |
+  [bucketName: string, fileName: string, options?: Options] |
   [fileName: string, options?: Options]
 ): Promise<ResultObject>;
 ```
@@ -1218,6 +1222,8 @@ The `bucketName` arg is optional; if you don't pass a value the selected bucket 
 
 If the bucket can not be found an error will be returned: `No bucket ${bucketname} found`.
 
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
+
 If the call succeeds the `value` key will hold the string "ok".
 
 If the file can not be found `value` will be: `No file '${filename}' found in bucket '${bucketname}'`.
@@ -1228,8 +1234,8 @@ If the file can not be found `value` will be: `No file '${filename}' found in bu
 
 ```typescript
 sizeOf(...args:
-  [bucketName: string, fileName: string] |
-  [fileName: string]
+  [bucketName: string, fileName: string, options?: Options] |
+  [fileName: string, options?: Options]
 ): Promise<ResultObjectNumber>;
 ```
 
@@ -1244,6 +1250,8 @@ Returns the size of a file.
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
 If the call succeeds the `value` key will hold the size of the file.
+
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
 
 ## Storage API
 

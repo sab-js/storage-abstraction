@@ -589,15 +589,12 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   // For the functions that operate on an existing file: parses the arguments, checks the
   // bucket and checks the file. By default the option `checkIfBucketExists` decides if the
   // bucket is checked.
-  const checkBucketAndFile = async (args: Array<unknown>, checkIfBucketExists?: boolean): Promise<FileCheck> => {
+  const checkBucketAndFile = async (args: Array<unknown>): Promise<FileCheck> => {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { ...parsed, bucketName: null, error: parsed.error };
     }
-    const bucket = await checkBucket(
-      parsed.bucketName,
-      checkIfBucketExists ?? shouldCheckIfBucketExists(parsed.options)
-    );
+    const bucket = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (bucket.error !== null) {
       return { ...parsed, ...bucket };
     }
@@ -787,23 +784,36 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   };
 
   const sizeOf = async (
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectNumber> => {
-    const { bucketName, fileName, error } = await checkBucketAndFile(args, true);
+    const parsed = parseFileArgs(...args);
+    if (parsed.error !== null) {
+      return { value: null, error: parsed.error };
+    }
+    const { fileName } = parsed;
+    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
-    return _sizeOf(bucketName, fileName);
+    // Ask for the size right away instead of checking first if the file exists, that saves a
+    // request. Only if that fails, check if the file exists: a missing file then gives the same
+    // error on every provider.
+    const result = await _sizeOf(bucketName, fileName);
+    if (result.error === null) {
+      return result;
+    }
+    const fileError = await checkFile(bucketName, fileName);
+    return { value: null, error: fileError ?? result.error };
   };
 
   const fileExists = async (
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectBoolean> => {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await checkBucket(parsed.bucketName);
+    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
@@ -811,14 +821,14 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   };
 
   const removeFile = async (
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> => {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
     const { fileName } = parsed;
-    const { bucketName, error } = await checkBucket(parsed.bucketName);
+    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
@@ -842,7 +852,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await checkBucket(parsed.bucketName);
+    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }

@@ -214,7 +214,9 @@ export class Storage implements IAdapter {
     return this.adapter.getSignedURL(...args);
   }
 
-  async removeFile(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObject> {
+  async removeFile(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObject> {
     return this.adapter.removeFile(...args);
   }
 
@@ -224,7 +226,9 @@ export class Storage implements IAdapter {
     return this.adapter.listFiles(...args);
   }
 
-  async sizeOf(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectNumber> {
+  async sizeOf(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObjectNumber> {
     return this.adapter.sizeOf(...args);
   }
 
@@ -236,7 +240,9 @@ export class Storage implements IAdapter {
     return this.adapter.bucketIsPublic(bucketName);
   }
 
-  async fileExists(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObjectBoolean> {
+  async fileExists(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObjectBoolean> {
     return this.adapter.fileExists(...args);
   }
 

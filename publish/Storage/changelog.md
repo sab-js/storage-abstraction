@@ -3,6 +3,7 @@
 - read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
 - provider aliases (`gcs`, `backblaze`, `backblaze-s3`, `cloudflare`) are resolved to their canonical value (`gs`, `b2`, `b2-s3`, `r2`) in config objects and config urls
 - `Provider.GCS` is now an alias with the value `"gs"` (was `"gcs"`), like the other aliases; `getProvider()` returns `"gs"` for Google Cloud
+- `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options`, for `checkIfBucketExists: false`
 - new `Provider.B2F` (`"b2f"`) for the functional example adapter for Backblaze B2, which isn't published as a package
 - fixed loading functional adapters (e.g. `b2f`): they were looked up in the list of class adapters, and loading one that isn't installed as a package always failed
 - requires Node.js 22 or newer (`engines` field)

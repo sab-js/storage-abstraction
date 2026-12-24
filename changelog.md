@@ -53,6 +53,7 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 - Local, MinIO and Azure: `listFiles` ignored `numFiles`
 - all adapters: `createBucket(options)` without a bucket name uses the options; the adapters no longer change the options and the `params` that you pass
 - Backblaze B2: `sizeOf`, `fileExists`, `getFileAsStream` and `removeFile` didn't find a file in a bucket with more than 1000 files
+- all adapters: fewer requests; `sizeOf` makes one request less, and `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; Azure uploads a buffer in one request
 - Google Cloud: the option `action` of `getPresignedUploadURL` couldn't be set
 - all adapters: fixes in parsing config urls; the provider is stored as `provider` instead of `type`
 

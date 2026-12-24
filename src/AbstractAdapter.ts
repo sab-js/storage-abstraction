@@ -140,15 +140,12 @@ export abstract class AbstractAdapter implements IAdapter {
   // For the functions that operate on an existing file: parses the arguments, checks the
   // bucket and checks the file. By default the option `checkIfBucketExists` decides if the
   // bucket is checked.
-  private async checkBucketAndFile(args: Array<unknown>, checkIfBucketExists?: boolean): Promise<FileCheck> {
+  private async checkBucketAndFile(args: Array<unknown>): Promise<FileCheck> {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { ...parsed, bucketName: null, error: parsed.error };
     }
-    const bucket = await this.checkBucket(
-      parsed.bucketName,
-      checkIfBucketExists ?? shouldCheckIfBucketExists(parsed.options)
-    );
+    const bucket = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (bucket.error !== null) {
       return { ...parsed, ...bucket };
     }
@@ -386,36 +383,51 @@ export abstract class AbstractAdapter implements IAdapter {
   }
 
   public async sizeOf(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectNumber> {
-    const { bucketName, fileName, error } = await this.checkBucketAndFile(args, true);
+    const parsed = parseFileArgs(...args);
+    if (parsed.error !== null) {
+      return { value: null, error: parsed.error };
+    }
+    const { fileName } = parsed;
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
-    return this._sizeOf(bucketName, fileName);
+    // Ask for the size right away instead of checking first if the file exists, that saves a
+    // request. Only if that fails, check if the file exists: a missing file then gives the same
+    // error on every provider.
+    const result = await this._sizeOf(bucketName, fileName);
+    if (result.error === null) {
+      return result;
+    }
+    const fileError = await this.checkFile(bucketName, fileName);
+    return { value: null, error: fileError ?? result.error };
   }
 
   public async fileExists(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectBoolean> {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName);
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
     return this._fileExists(bucketName, parsed.fileName);
   }
 
-  public async removeFile(...args: [bucketName: string, fileName: string] | [fileName: string]): Promise<ResultObject> {
+  public async removeFile(
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
+  ): Promise<ResultObject> {
     const parsed = parseFileArgs(...args);
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
     const { fileName } = parsed;
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName);
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
@@ -439,7 +451,7 @@ export abstract class AbstractAdapter implements IAdapter {
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName);
+    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
     if (error !== null) {
       return { value: null, error };
     }
