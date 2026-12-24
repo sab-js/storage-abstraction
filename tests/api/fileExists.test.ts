@@ -17,6 +17,12 @@ for (const scenario of getSuiteScenarios()) {
       assert.equal(ok(await sab.storage.fileExists(bucketName, "subdir/image2.jpg")), true);
     });
 
+    // a directory is a real object on a local filesystem and on Azure with a hierarchical
+    // namespace; elsewhere it doesn't exist
+    it("returns false for a directory", async () => {
+      assert.equal(ok(await sab.storage.fileExists(bucketName, "subdir")), false);
+    });
+
     it("returns false for a file that doesn't exist", async () => {
       assert.equal(ok(await sab.storage.fileExists(bucketName, "does-not-exist.jpg")), false);
     });

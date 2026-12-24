@@ -268,8 +268,11 @@ export class AdapterLocal extends AbstractAdapter {
   protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
     try {
       const p = path.join(this._config.directory, bucketName, fileName);
-      const { size } = await fs.promises.stat(p);
-      return { value: size, error: null };
+      const stats = await fs.promises.stat(p);
+      if (!stats.isFile()) {
+        return { value: null, error: `${fileName} is a directory, not a file` };
+      }
+      return { value: stats.size, error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
@@ -295,8 +298,9 @@ export class AdapterLocal extends AbstractAdapter {
 
   protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
-      await fs.promises.access(path.join(this._config.directory, bucketName, fileName));
-      return { value: true, error: null };
+      const stats = await fs.promises.stat(path.join(this._config.directory, bucketName, fileName));
+      // a directory isn't a file
+      return { value: stats.isFile(), error: null };
     } catch (e) {
       return { value: false, error: null };
     }

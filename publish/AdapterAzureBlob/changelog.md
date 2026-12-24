@@ -4,6 +4,7 @@
 - `listFiles` ignored `numFiles`
 - `clearBucket` didn't remove files in subdirectories; it also works on storage accounts with a hierarchical namespace (Data Lake Storage Gen2), where a directory can only be deleted when it's empty
 - on storage accounts with a hierarchical namespace, `listFiles` also returned the directories, as files of 0 bytes
+- on storage accounts with a hierarchical namespace, `fileExists` returned `true` and `sizeOf` returned 0 for a directory; now `fileExists` returns `false` and `sizeOf` an error, like for a file that doesn't exist
 - config urls: a connection string (`connectionString`) and a SAS token (`sasToken`, URL encoded because it contains `&`) can be passed in the query string
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)
 - `createBucket(options)` without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored

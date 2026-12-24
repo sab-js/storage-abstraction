@@ -36,6 +36,7 @@ The API hasn't changed, but some fixes change the behaviour of existing code. Up
 - **All adapters: `createBucket(options)`** without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored and the selected bucket was created with the default settings. `createBucket()` also checks the name of the selected bucket, like a name that you pass.
 - **All adapters: `deleteBucket()`** without a bucket name returns a message as `value` if the selected bucket doesn't exist, like `deleteBucket(name)` does; before, it returned an error.
 - **Backblaze B2: `fileExists`** returns an error if the check itself fails, for instance because of a network error; before, it returned `false`.
+- **Local, and Azure with a hierarchical namespace: a directory isn't a file**. `fileExists` returns `false` for the name of a directory, and `sizeOf` returns an error, like for a file that doesn't exist; before, `fileExists` returned `true`. Other providers already returned `false`, because there a directory is only a common prefix of file names.
 - **`storage.config` of a config url**: the local, MinIO, Google Cloud and Backblaze B2 adapters store the provider as `provider` instead of `type`.
 - **Config urls**: the values in the query string, the username and the password are URL decoded, e.g. `%2F` becomes `/`. A password may contain `:`, so in `key:secret:9000@bucket` the password is now `secret:9000` instead of `secret`. No adapter uses a port in that place; the MinIO adapter reads the port from the query string (`?port=9000`).
 

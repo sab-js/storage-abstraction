@@ -344,7 +344,11 @@ export class AdapterAzureBlob extends AbstractAdapter {
   protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
     try {
       const blob = this._client.getContainerClient(bucketName).getBlobClient(fileName);
-      const length = (await blob.getProperties()).contentLength;
+      const { contentLength: length, metadata } = await blob.getProperties();
+      // a directory, see _fileExists
+      if (metadata?.hdi_isfolder === "true") {
+        return { value: null, error: `${fileName} is a directory, not a file` };
+      }
       if (typeof length === "undefined") {
         return { value: null, error: `could not calculate filesize of ${fileName}` };
       }
@@ -378,9 +382,15 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
-      const exists = await this._client.getContainerClient(bucketName).getBlobClient(fileName).exists();
-      return { value: exists, error: null };
+      const blob = this._client.getContainerClient(bucketName).getBlobClient(fileName);
+      const { metadata } = await blob.getProperties();
+      // with a hierarchical namespace (Data Lake Storage Gen2) a directory is a blob with the
+      // metadata hdi_isfolder; it isn't a file
+      return { value: metadata?.hdi_isfolder !== "true", error: null };
     } catch (e) {
+      if ((e as { statusCode?: number }).statusCode === 404) {
+        return { value: false, error: null };
+      }
       return { value: null, error: getErrorMessage(e) };
     }
   }

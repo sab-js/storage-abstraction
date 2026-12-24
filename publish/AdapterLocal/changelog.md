@@ -3,6 +3,7 @@
 - read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
 - `listFiles` ignored `numFiles`
 - `clearBucket` also removed the bucket itself; now it only removes the files and folders in the bucket
+- `fileExists` returned `true` and `sizeOf` the size of the directory entry for a directory; now `fileExists` returns `false` and `sizeOf` an error, like for a file that doesn't exist
 - the option `mode` was ignored, the mode was always `0o777`; an invalid mode still falls back to `0o777`
 - config urls: the provider is stored as `provider` instead of `type`
 - config urls: values in the query string are URL decoded and may contain `=`; a username or password may contain `:` and `@`, and can be URL encoded (e.g. a `?` as `%3F`)

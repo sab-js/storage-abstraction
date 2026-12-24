@@ -7,7 +7,7 @@ import { useBucket } from "../helpers/useBucket";
 for (const scenario of getSuiteScenarios()) {
   describe(`[${scenario.id}] size of a file`, scenarioOptions(scenario), () => {
     const sab = useScenario(scenario);
-    const bucketName = useBucket(sab, scenario, { "image1.jpg": "image1.jpg" });
+    const bucketName = useBucket(sab, scenario, { "image1.jpg": "image1.jpg", "subdir/image2.jpg": "image2.jpg" });
 
     it("returns the size of a file in bytes", async () => {
       assert.equal(ok(await sab.storage.sizeOf(bucketName, "image1.jpg")), 32201);
@@ -15,6 +15,13 @@ for (const scenario of getSuiteScenarios()) {
 
     it("returns an error for a file that doesn't exist", async () => {
       const r = await sab.storage.sizeOf(bucketName, "does-not-exist.jpg");
+      assert.notEqual(r.error, null);
+      assert.equal(r.value, null);
+    });
+
+    // see the test for a directory in fileExists.test.ts
+    it("returns an error for a directory", async () => {
+      const r = await sab.storage.sizeOf(bucketName, "subdir");
       assert.notEqual(r.error, null);
       assert.equal(r.value, null);
     });
