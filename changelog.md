@@ -48,7 +48,7 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 - Local: the option `mode` was ignored; `clearBucket` also removed the bucket itself
 - MinIO: the query parameters `port`, `useSSL` and `region` of a config url were ignored; `getPublicURL` always returned an https url
 - S3 adapters: `"true"`, `"false"` and `maxAttempts` in a config url are converted to booleans and a number
-- Azure: a connection string and a SAS token can be passed in a config url; `clearBucket` didn't remove files in subdirectories
+- Azure: a connection string and a SAS token can be passed in a config url; `clearBucket` didn't remove files in subdirectories; on storage accounts with a hierarchical namespace, `listFiles` also returned the directories
 - Local, MinIO and Azure: `listFiles` ignored `numFiles`
 - all adapters: `createBucket(options)` without a bucket name uses the options; the adapters no longer change the options and the `params` that you pass
 - Backblaze B2: `sizeOf`, `fileExists`, `getFileAsStream` and `removeFile` didn't find a file in a bucket with more than 1000 files

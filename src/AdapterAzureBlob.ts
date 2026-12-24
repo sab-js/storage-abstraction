@@ -243,8 +243,15 @@ export class AdapterAzureBlob extends AbstractAdapter {
     try {
       // a flat list contains all blobs, also those in "subdirectories" (names with a "/")
       const containerClient = this._client.getContainerClient(name);
+      const names: Array<string> = [];
       for await (const blob of containerClient.listBlobsFlat()) {
-        await containerClient.deleteBlob(blob.name);
+        names.push(blob.name);
+      }
+      // With a hierarchical namespace (Data Lake Storage Gen2) the list also contains the
+      // directories, and a directory can only be deleted when it's empty. A path always sorts after
+      // its directory, so in reverse order the contents of a directory are deleted first.
+      for (const blobName of names.sort().reverse()) {
+        await containerClient.deleteBlob(blobName);
       }
       return { value: "ok", error: null };
     } catch (e) {
@@ -269,13 +276,19 @@ export class AdapterAzureBlob extends AbstractAdapter {
         [name, prefix] = bucketName.split("/");
       }
       const listOptions = {
-        includeMetadata: false,
+        // to recognize directories, see below
+        includeMetadata: true,
         includeSnapshots: false,
         prefix, // Filter results by blob name prefix
       };
       const files: [string, number][] = [];
       const data = this._client.getContainerClient(name).listBlobsFlat(listOptions);
       for await (const blob of data) {
+        // with a hierarchical namespace (Data Lake Storage Gen2) the list also contains the
+        // directories, as blobs with the metadata hdi_isfolder
+        if (blob.metadata?.hdi_isfolder === "true") {
+          continue;
+        }
         if (typeof blob.properties.contentLength !== "undefined") {
           files.push([blob.name, blob.properties.contentLength]);
         }
