@@ -46,6 +46,9 @@ export const providerAliases: { [alias: string]: Provider } = {
 
 export interface AdapterConfig {
   bucketName?: string;
+  // false: don't check if the bucket exists before working with a file or listing the files,
+  // which saves a request per call; a call can still pass its own checkIfBucketExists option
+  checkIfBucketExists?: boolean;
   [id: string]: any; // eslint-disable-line
 }
 

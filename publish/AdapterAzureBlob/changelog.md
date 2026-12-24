@@ -14,6 +14,7 @@
 - `addFileFromBuffer` (and `addFile` with a buffer) uploads a buffer of up to 256 MB in one request instead of two
 - `sizeOf` makes one request less: it asks for the size right away, and only checks if the file exists when that fails
 - the option `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options` for it
+- new config option `checkIfBucketExists: false`: skips the check if the bucket exists for all calls that work with files and for `listFiles`, a request less per call; a call can still pass its own `checkIfBucketExists` option
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` instead of `type`, corrected the name of the config interface (`AdapterConfigAzureBlob`); explains all ways to log in passwordless and the data role the identity needs
 

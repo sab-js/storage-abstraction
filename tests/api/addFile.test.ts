@@ -6,6 +6,7 @@ import { ok } from "../helpers/ok";
 import { getFileProbe } from "../helpers/fileExists";
 import { streamToBuffer } from "../helpers/streamToBuffer";
 import { Storage } from "../../src/Storage";
+import { StorageAdapterConfig } from "../../src/types/general";
 import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 for (const scenario of getSuiteScenarios()) {
@@ -96,6 +97,23 @@ for (const scenario of getSuiteScenarios()) {
       assert.equal(ok(await storage.sizeOf(bucketName, targetPath, options)), body.length);
       ok(await storage.removeFile(bucketName, targetPath, options));
       assert.equal(ok(await storage.fileExists(bucketName, targetPath, options)), false);
+    });
+
+    // checkIfBucketExists: false in the config applies to all calls; every adapter passes its
+    // config on to the SDK of the provider, which must accept the extra key
+    it("works with files with checkIfBucketExists: false in the config", async () => {
+      const config = scenario.config();
+      assert.equal(typeof config, "object", "the scenarios have config objects");
+      const storage = new Storage({ ...(config as object), checkIfBucketExists: false } as StorageAdapterConfig);
+      assert.equal(storage.configError, null);
+      const targetPath = "unchecked-config/image1.jpg";
+      const body = await fs.promises.readFile(dataPath("image1.jpg"));
+      ok(await storage.addFileFromPath({ bucketName, origPath: dataPath("image1.jpg"), targetPath }));
+      assert.ok((await streamToBuffer(ok(await storage.getFileAsStream(bucketName, targetPath)))).equals(body));
+      assert.equal(ok(await storage.sizeOf(bucketName, targetPath)), body.length);
+      assert.ok(ok(await storage.listFiles(bucketName)).some(([name]) => name === targetPath));
+      ok(await storage.removeFile(bucketName, targetPath));
+      assert.equal(ok(await storage.fileExists(bucketName, targetPath)), false);
     });
 
     it("returns an error for a file that doesn't exist", async () => {

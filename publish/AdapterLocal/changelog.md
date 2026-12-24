@@ -13,6 +13,7 @@
 - the adapter copies the options that you pass, and the `params` of `addFile`, so it no longer changes your objects; `addFile` with `origPath` closes the file also if the upload fails
 - `sizeOf` makes one request less: it asks for the size right away, and only checks if the file exists when that fails
 - the option `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options` for it
+- new config option `checkIfBucketExists: false`: skips the check if the bucket exists for all calls that work with files and for `listFiles`, a request less per call; a call can still pass its own `checkIfBucketExists` option
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` instead of `type`
 

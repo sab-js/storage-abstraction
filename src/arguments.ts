@@ -74,9 +74,17 @@ export const parseCreateBucketArgs = (
 
 /**
  * The option `checkIfBucketExists: false` skips the check if the bucket exists; it saves a
- * request if you know the bucket exists.
+ * request if you know the bucket exists. Without the option, `byDefault` decides: the setting
+ * in the config of the adapter, see checkIfBucketExistsByDefault().
  */
-export const shouldCheckIfBucketExists = (options: Options): boolean =>
-  typeof options.checkIfBucketExists === "boolean" ? options.checkIfBucketExists : true;
+export const shouldCheckIfBucketExists = (options: Options, byDefault: boolean = true): boolean =>
+  typeof options.checkIfBucketExists === "boolean" ? options.checkIfBucketExists : byDefault;
+
+/**
+ * `checkIfBucketExists: false` in the config of an adapter skips the check for all calls that
+ * don't pass the option themselves; from a config url the value is the string "false".
+ */
+export const checkIfBucketExistsByDefault = (config?: { checkIfBucketExists?: unknown }): boolean =>
+  config?.checkIfBucketExists !== false && config?.checkIfBucketExists !== "false";
 
 const isObject = (value: unknown): value is Options => typeof value === "object" && value !== null;

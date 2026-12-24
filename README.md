@@ -158,6 +158,7 @@ To enforce that the configuration object contains a `provider` key, it expects t
 ```typescript
 interface AdapterConfig {
   bucketName?: string;
+  checkIfBucketExists?: boolean; // see below, default true
   [id: string]: any; // any service specific mandatory or optional key
 }
 
@@ -167,6 +168,15 @@ interface StorageAdapterConfig extends AdapterConfig {
 ```
 
 Besides the mandatory key `provider` one or more keys may be mandatory or optional dependent on the provider; for instance keys for passing credentials such as `keyFilename` for Google Storage or `accessKeyId` and `secretAccessKey` for Amazon S3, and keys for further configuring the storage service such as `StoragePipelineOptions` for Azure Blob.
+
+#### Checking if the bucket exists
+
+Before it works with a file or lists the files, the adapter checks if the bucket exists, so that a missing bucket gives the same error with every provider: `No bucket '<name>' found.`. That costs a request per call. If you know that your bucket exists, you can skip the check:
+
+- for all calls, with `checkIfBucketExists: false` in the config (or `?checkIfBucketExists=false` in a config url)
+- for a single call, with `checkIfBucketExists: false` in its options; `checkIfBucketExists: true` turns the check on again for that call
+
+Without the check, a missing bucket results in the error of the service itself, and some methods can't tell a missing bucket from a missing file: `fileExists` returns `false` and `removeFile` returns the message that the file doesn't exist. The methods that work on buckets, like `createBucket`, `clearBucket` and `deleteBucket`, always check.
 
 ### Configuration URL
 
@@ -629,7 +639,7 @@ export type ResultObjectBoolean = { error: string | null; value: boolean | null 
 
 Check whether a file exists or not. If the call succeeds the `value` key will hold a boolean value. A directory isn't a file: for the name of a directory the value is `false`.
 
-By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
@@ -801,7 +811,7 @@ export interface ResultObject {
 
 Copies a file from a local path `origPath` to the provided path `targetPath` in the storage. The value for `targetPath` needs to include at least a file name. You can provide extra storage-specific settings such as access rights using the `options` object.
 
-By setting `checkIfBucketExists` to `false` you can skip the bucket check. This is useful when you have limited the access rights to the bucket.
+By setting `checkIfBucketExists` to `false` you can skip the bucket check. This is useful when you have limited the access rights to the bucket. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 The key `bucketName` is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will hold `"no bucket selected"`.
 
@@ -844,7 +854,7 @@ export interface ResultObject {
 
 Copies a buffer to a file in the storage. The value for `targetPath` needs to include at least a file name. You can provide extra storage-specific settings such as access rights using the `options` object.
 
-By setting `checkIfBucketExists` to `false` you can skip the bucket check. This is useful when you have limited the access rights to the bucket.
+By setting `checkIfBucketExists` to `false` you can skip the bucket check. This is useful when you have limited the access rights to the bucket. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 The key `bucketName` is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will hold `"no bucket selected"`.
 
@@ -889,7 +899,7 @@ export interface ResultObject {
 
 Allows you to stream a file directly to the storage. The value for `targetPath` needs to include at least a file name. You can provide extra storage-specific settings such as access rights using the `options` object.
 
-By setting `checkIfBucketExists` to `false` you can skip the bucket check. This is useful when you have limited the access rights to the bucket.
+By setting `checkIfBucketExists` to `false` you can skip the bucket check. This is useful when you have limited the access rights to the bucket. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 The key `bucketName` is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
@@ -928,7 +938,7 @@ export interface ResultObject {
 
 Returns a presigned upload URL that you can use to upload a file without having to log in to the cloud storage service.
 
-By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 The key `bucketName` is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
@@ -1222,7 +1232,7 @@ The `bucketName` arg is optional; if you don't pass a value the selected bucket 
 
 If the bucket can not be found an error will be returned: `No bucket ${bucketname} found`.
 
-By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 If the call succeeds the `value` key will hold the string "ok".
 
@@ -1251,7 +1261,7 @@ The `bucketName` arg is optional; if you don't pass a value the selected bucket 
 
 If the call succeeds the `value` key will hold the size of the file.
 
-By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists.
+By setting `checkIfBucketExists` to `false` in the options you can skip the check if the bucket exists; that saves a request if you know that the bucket exists. To skip it for all calls, set `checkIfBucketExists: false` in the config, see [Checking if the bucket exists](#checking-if-the-bucket-exists).
 
 ## Storage API
 

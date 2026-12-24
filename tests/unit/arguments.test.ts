@@ -9,6 +9,7 @@ import {
   parseFileArgs,
   parseListFilesArgs,
   shouldCheckIfBucketExists,
+  checkIfBucketExistsByDefault,
 } from "../../src/arguments";
 
 describe("parseFileArgs", () => {
@@ -106,5 +107,32 @@ describe("shouldCheckIfBucketExists", () => {
   it("follows the option checkIfBucketExists", () => {
     assert.equal(shouldCheckIfBucketExists({ checkIfBucketExists: false }), false);
     assert.equal(shouldCheckIfBucketExists({ checkIfBucketExists: true }), true);
+  });
+
+  it("uses the default from the config without the option", () => {
+    assert.equal(shouldCheckIfBucketExists({}, false), false);
+    assert.equal(shouldCheckIfBucketExists({}, true), true);
+  });
+
+  it("the option wins over the default from the config", () => {
+    assert.equal(shouldCheckIfBucketExists({ checkIfBucketExists: true }, false), true);
+    assert.equal(shouldCheckIfBucketExists({ checkIfBucketExists: false }, true), false);
+  });
+});
+
+describe("checkIfBucketExistsByDefault", () => {
+  it("is true without the setting, and without config", () => {
+    assert.equal(checkIfBucketExistsByDefault({}), true);
+    assert.equal(checkIfBucketExistsByDefault(undefined), true);
+  });
+
+  it("is false for checkIfBucketExists: false, also as a string from a config url", () => {
+    assert.equal(checkIfBucketExistsByDefault({ checkIfBucketExists: false }), false);
+    assert.equal(checkIfBucketExistsByDefault({ checkIfBucketExists: "false" }), false);
+  });
+
+  it("is true for checkIfBucketExists: true", () => {
+    assert.equal(checkIfBucketExistsByDefault({ checkIfBucketExists: true }), true);
+    assert.equal(checkIfBucketExistsByDefault({ checkIfBucketExists: "true" }), true);
   });
 });

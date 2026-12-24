@@ -18,6 +18,7 @@ import {
   parseFileArgs,
   parseListFilesArgs,
   shouldCheckIfBucketExists,
+  checkIfBucketExistsByDefault,
 } from "./arguments";
 
 // the result of a check: the name of the bucket or an error
@@ -98,6 +99,12 @@ export abstract class AbstractAdapter implements IAdapter {
 
   // checks
 
+  // `checkIfBucketExists: false` in the config skips the bucket check for all calls that work on
+  // files, unless a call passes the option itself
+  private get checkIfBucketExistsByDefault(): boolean {
+    return checkIfBucketExistsByDefault(this._config);
+  }
+
   // Uses the selected bucket if no name is passed. With `checkIfExists` also checks if the
   // bucket exists; this is the only place that returns an error for a missing bucket.
   private async checkBucket(name: undefined | string, checkIfExists: boolean = true): Promise<BucketCheck> {
@@ -145,7 +152,10 @@ export abstract class AbstractAdapter implements IAdapter {
     if (parsed.error !== null) {
       return { ...parsed, bucketName: null, error: parsed.error };
     }
-    const bucket = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const bucket = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, this.checkIfBucketExistsByDefault)
+    );
     if (bucket.error !== null) {
       return { ...parsed, ...bucket };
     }
@@ -284,7 +294,8 @@ export abstract class AbstractAdapter implements IAdapter {
     ...args: [bucketName?: string, numFiles?: number] | [numFiles?: number] | [bucketName?: string]
   ): Promise<ResultObjectFiles> {
     const { bucketName: name, numFiles } = parseListFilesArgs(...args);
-    const { bucketName, error } = await this.checkBucket(name);
+    // listFiles has no options, only the setting in the config applies
+    const { bucketName, error } = await this.checkBucket(name, this.checkIfBucketExistsByDefault);
     if (error !== null) {
       return { value: null, error };
     }
@@ -297,7 +308,10 @@ export abstract class AbstractAdapter implements IAdapter {
       return { value: null, error: parsed.error };
     }
     const { options } = parsed;
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(options));
+    const { bucketName, error } = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(options, this.checkIfBucketExistsByDefault)
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -390,7 +404,10 @@ export abstract class AbstractAdapter implements IAdapter {
       return { value: null, error: parsed.error };
     }
     const { fileName } = parsed;
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, this.checkIfBucketExistsByDefault)
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -412,7 +429,10 @@ export abstract class AbstractAdapter implements IAdapter {
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, this.checkIfBucketExistsByDefault)
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -427,7 +447,10 @@ export abstract class AbstractAdapter implements IAdapter {
       return { value: null, error: parsed.error };
     }
     const { fileName } = parsed;
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, this.checkIfBucketExistsByDefault)
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -451,7 +474,10 @@ export abstract class AbstractAdapter implements IAdapter {
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await this.checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await this.checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, this.checkIfBucketExistsByDefault)
+    );
     if (error !== null) {
       return { value: null, error };
     }

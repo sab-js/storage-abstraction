@@ -28,6 +28,7 @@ import {
   parseFileArgs,
   parseListFilesArgs,
   shouldCheckIfBucketExists,
+  checkIfBucketExistsByDefault,
 } from "./arguments";
 
 /**
@@ -547,6 +548,10 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
   // AbstractAdapter; it is repeated here on purpose, so that this example shows a complete
   // adapter without classes. The pure argument parsing is shared, see ./arguments.ts
 
+  // `checkIfBucketExists: false` in the config skips the bucket check for all calls that work on
+  // files, unless a call passes the option itself
+  const checkByDefault = (): boolean => checkIfBucketExistsByDefault(state.config);
+
   // Uses the selected bucket if no name is passed. With `checkIfExists` also checks if the
   // bucket exists; this is the only place that returns an error for a missing bucket.
   const checkBucket = async (name: undefined | string, checkIfExists: boolean = true): Promise<BucketCheck> => {
@@ -594,7 +599,7 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     if (parsed.error !== null) {
       return { ...parsed, bucketName: null, error: parsed.error };
     }
-    const bucket = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const bucket = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options, checkByDefault()));
     if (bucket.error !== null) {
       return { ...parsed, ...bucket };
     }
@@ -693,7 +698,8 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     ...args: [bucketName?: string, numFiles?: number] | [numFiles?: number] | [bucketName?: string]
   ): Promise<ResultObjectFiles> => {
     const { bucketName: name, numFiles } = parseListFilesArgs(...args);
-    const { bucketName, error } = await checkBucket(name);
+    // listFiles has no options, only the setting in the config applies
+    const { bucketName, error } = await checkBucket(name, checkByDefault());
     if (error !== null) {
       return { value: null, error };
     }
@@ -706,7 +712,10 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
       return { value: null, error: parsed.error };
     }
     const { options } = parsed;
-    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(options));
+    const { bucketName, error } = await checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(options, checkByDefault())
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -791,7 +800,10 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
       return { value: null, error: parsed.error };
     }
     const { fileName } = parsed;
-    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, checkByDefault())
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -813,7 +825,10 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, checkByDefault())
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -828,7 +843,10 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
       return { value: null, error: parsed.error };
     }
     const { fileName } = parsed;
-    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, checkByDefault())
+    );
     if (error !== null) {
       return { value: null, error };
     }
@@ -852,7 +870,10 @@ const createAdapter = (config: string | AdapterConfigBackblazeB2): IAdapter => {
     if (parsed.error !== null) {
       return { value: null, error: parsed.error };
     }
-    const { bucketName, error } = await checkBucket(parsed.bucketName, shouldCheckIfBucketExists(parsed.options));
+    const { bucketName, error } = await checkBucket(
+      parsed.bucketName,
+      shouldCheckIfBucketExists(parsed.options, checkByDefault())
+    );
     if (error !== null) {
       return { value: null, error };
     }
