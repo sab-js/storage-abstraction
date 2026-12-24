@@ -1,6 +1,6 @@
 # Contributing
 
-Questions, bug reports and requests are welcome as an [issue](https://github.com/sab-js/storage-abstraction/issues). This file is about adding an adapter and about running the tests; how to use the library is explained in the [README](README.md).
+Questions, bug reports and requests are welcome as an [issue](https://github.com/sab-js/storage-abstraction/issues). This file is about adding an adapter, running the tests and the code style; how to use the library is explained in the [README](README.md).
 
 ## Adding an adapter
 
@@ -241,3 +241,19 @@ The parsing of config URLs and the handling of Google Cloud credentials are test
 ```bash
 node --import tsx --test "tests/unit/*.test.ts"
 ```
+
+## Code style
+
+The code is formatted with [Prettier](https://prettier.io); its settings are in `package.json`. Format your changes before you commit them, with format on save in your editor or with:
+
+```bash
+npx prettier --write .
+```
+
+Commits that only change formatting, like reformatting the whole repository, are listed in [.git-blame-ignore-revs](.git-blame-ignore-revs), so that `git blame` shows who last changed the code itself. GitHub uses this file automatically; to use it locally, run this once in your clone:
+
+```bash
+git config blame.ignoreRevsFile .git-blame-ignore-revs
+```
+
+If you make such a commit yourself, add its full hash to the file in a separate commit.
