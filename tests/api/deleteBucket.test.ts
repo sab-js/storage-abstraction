@@ -25,6 +25,18 @@ for (const scenario of getSuiteScenarios()) {
       assert.equal(await getBucketProbe(sab.storage).exists(bucketName), false);
     });
 
+    // In a bucket with versioning, like every Backblaze B2 bucket, removing a file mostly only
+    // adds a delete marker; deleteBucket must remove those too, or the service refuses to delete
+    // the bucket because it isn't empty
+    it("deletes a bucket from which a file was removed", async () => {
+      const bucketName = uniqueBucketName(scenario);
+      ok(await sab.storage.createBucket(bucketName));
+      ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("hello"), targetPath: "removed.txt" }));
+      ok(await sab.storage.removeFile(bucketName, "removed.txt"));
+      ok(await sab.storage.deleteBucket(bucketName));
+      assert.equal(await getBucketProbe(sab.storage).exists(bucketName), false);
+    });
+
     it("returns a message for a bucket that doesn't exist", async () => {
       const bn = "sab-does-not-exist-" + Date.now();
       const r = await sab.storage.deleteBucket(bn);

@@ -6,7 +6,6 @@ import {
   S3Client,
   _Object,
   paginateListObjectsV2,
-  ObjectVersion,
   ListObjectVersionsCommand,
   GetObjectCommand,
   DeleteObjectCommand,
@@ -158,16 +157,30 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     }
   }
 
+  // All versions of all files, and the delete markers. In a bucket with versioning, like every
+  // Backblaze B2 bucket, deleting a file mostly only adds a delete marker, and a bucket can only be
+  // deleted when its versions and delete markers are gone. Reads all pages of the list.
   protected async getFileVersions(
-    bucketName: string,
-    maxFiles: number = 10000
-  ): Promise<{ value: Array<ObjectVersion> | null; error: string | null }> {
+    bucketName: string
+  ): Promise<{ value: Array<{ Key?: string; VersionId?: string }> | null; error: string | null }> {
     try {
-      const input = { Bucket: bucketName, MaxKeys: maxFiles };
-      const command = new ListObjectVersionsCommand(input);
-      const { Versions } = await this._client.send(command);
-      // console.log("Versions", Versions);
-      return { value: typeof Versions === "undefined" ? [] : Versions, error: null };
+      const versions: Array<{ Key?: string; VersionId?: string }> = [];
+      let KeyMarker: string | undefined;
+      let VersionIdMarker: string | undefined;
+      for (;;) {
+        const page = await this._client.send(
+          new ListObjectVersionsCommand({ Bucket: bucketName, KeyMarker, VersionIdMarker })
+        );
+        for (const v of [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])]) {
+          versions.push({ Key: v.Key, VersionId: v.VersionId });
+        }
+        if (page.IsTruncated !== true) {
+          break;
+        }
+        KeyMarker = page.NextKeyMarker;
+        VersionIdMarker = page.NextVersionIdMarker;
+      }
+      return { value: versions, error: null };
     } catch (e: unknown) {
       return { value: null, error: getErrorMessage(e) };
     }
@@ -422,37 +435,6 @@ export class AdapterAmazonS3 extends AbstractAdapter {
       return { value: "ok", error: null };
     } catch (e: unknown) {
       return { value: null, error: getErrorMessage(e) };
-    }
-  }
-
-  protected async _removeFileVersions(bucketName: string, fileName: string): Promise<ResultObject> {
-    let versions: Array<{ Key?: string; VersionId?: string }> = [];
-    // first check if there are any versioned files
-    const { value, error } = await this.getFileVersions(bucketName);
-    if (error !== null) {
-      return { value: null, error };
-    } else if (value !== null) {
-      versions = value.map((value) => ({ Key: value.Key }));
-    }
-
-    if (versions.length > 0) {
-      try {
-        for (const v of versions) {
-          await this._client.send(
-            new DeleteObjectCommand({ Bucket: bucketName, Key: fileName, VersionId: v.VersionId })
-          );
-        }
-        return { value: "ok", error: null };
-      } catch (e: unknown) {
-        return { value: null, error: getErrorMessage(e) };
-      }
-    } else {
-      try {
-        await this._client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: fileName }));
-        return { value: "ok", error: null };
-      } catch (e: unknown) {
-        return { value: null, error: getErrorMessage(e) };
-      }
     }
   }
 
