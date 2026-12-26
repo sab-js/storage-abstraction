@@ -190,6 +190,8 @@ TEST_PROVIDERS=aws,r2 npm test
 
 Use the values of the `Provider` enum, see [here](README.md#instantiate-a-storage); aliases like `gcs` and `cloudflare` work as well.
 
+The test files run one at a time (`--test-concurrency=1`). In parallel they send so many requests at once that some services start refusing them; Backblaze B2, for instance, answers with "503 Service Unavailable".
+
 The tests create buckets whose names start with `sab-test-<provider>-` and delete them afterwards. A test that fails halfway may leave buckets behind; you can delete them with:
 
 ```bash
