@@ -307,38 +307,10 @@ const services: Array<ConfigScenario> = [
   ...s3Service(Provider.B2_S3, "B2_S3"),
   ...s3Service(Provider.R2, "R2"),
   ...s3Service(Provider.CUBBIT, "CUBBIT"),
-  // MinIO S3
-  {
-    id: "minio-s3",
-    provider: Provider.MINIO_S3,
-    target: "real",
-    default: true,
-    requires: ["MINIO_ENDPOINT_S3", "MINIO_REGION", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY"],
-    config: () => ({
-      provider: Provider.MINIO_S3,
-      endpoint: env.MINIO_ENDPOINT_S3,
-      region: env.MINIO_REGION,
-      accessKeyId: env.MINIO_ACCESS_KEY,
-      secretAccessKey: env.MINIO_SECRET_KEY,
-    }),
-  },
-  // MinIO
-  {
-    id: "minio",
-    provider: Provider.MINIO,
-    target: "real",
-    default: true,
-    requires: ["MINIO_ENDPOINT", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY"],
-    config: () => ({
-      provider: Provider.MINIO,
-      endPoint: env.MINIO_ENDPOINT,
-      port: env.MINIO_PORT,
-      useSSL: env.MINIO_USE_SSL,
-      region: env.MINIO_REGION,
-      accessKey: env.MINIO_ACCESS_KEY,
-      secretKey: env.MINIO_SECRET_KEY,
-    }),
-  },
+  // MinIO (minio and minio-s3) has no real-service scenarios: MinIO is software you run
+  // yourself, and the Silo emulator (a fork of MinIO) is the same server software. The public
+  // demo server play.min.io was used before, but its public credentials don't allow bucket
+  // policies or versioning, and anyone can delete its buckets.
   // Backblaze B2, native API
   {
     id: "b2",

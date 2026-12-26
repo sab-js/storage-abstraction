@@ -37,8 +37,6 @@ on:
           - b2-s3
           - r2
           - cubbit
-          - minio
-          - minio-s3
       scenarios:
         description: 'Optional, overrides "Provider to test": a comma separated list of providers and/or scenario ids, e.g. "azure:sas-token,gs"; runs as a single job'
         type: string
@@ -65,7 +63,7 @@ jobs:
       # one job per provider, or a single job for the list in the "scenarios" input; inputs are
       # empty on the scheduled run
       matrix:
-        provider: ${{ inputs.scenarios != '' && fromJSON(format('["{0}"]', inputs.scenarios)) || ((inputs.provider == '' || inputs.provider == 'all') && fromJSON('["aws", "s3", "gs", "azure", "b2", "b2-s3", "r2", "cubbit", "minio", "minio-s3"]') || fromJSON(format('["{0}"]', inputs.provider))) }}
+        provider: ${{ inputs.scenarios != '' && fromJSON(format('["{0}"]', inputs.scenarios)) || ((inputs.provider == '' || inputs.provider == 'all') && fromJSON('["aws", "s3", "gs", "azure", "b2", "b2-s3", "r2", "cubbit"]') || fromJSON(format('["{0}"]', inputs.provider))) }}
     env:
       TEST_PROVIDERS: ${{ matrix.provider }}
       # a scenario whose secrets are missing fails instead of being skipped
@@ -110,14 +108,6 @@ jobs:
       CUBBIT_ACCESS_KEY_ID: ${{ secrets.CUBBIT_ACCESS_KEY_ID }}
       CUBBIT_SECRET_ACCESS_KEY: ${{ secrets.CUBBIT_SECRET_ACCESS_KEY }}
 
-      # MinIO, the "minio" adapter uses MINIO_ENDPOINT, the "minio-s3" adapter MINIO_ENDPOINT_S3
-      MINIO_ENDPOINT: ${{ secrets.MINIO_ENDPOINT }}
-      MINIO_ENDPOINT_S3: ${{ secrets.MINIO_ENDPOINT_S3 }}
-      MINIO_PORT: ${{ secrets.MINIO_PORT }}
-      MINIO_USE_SSL: ${{ secrets.MINIO_USE_SSL }}
-      MINIO_REGION: ${{ secrets.MINIO_REGION }}
-      MINIO_ACCESS_KEY: ${{ secrets.MINIO_ACCESS_KEY }}
-      MINIO_SECRET_KEY: ${{ secrets.MINIO_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.1.0

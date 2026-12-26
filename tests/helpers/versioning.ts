@@ -36,7 +36,7 @@ export async function enableVersioning(storage: Storage, bucketName: string): Pr
         return `${storage.getProvider()} has no versioning`;
     }
   } catch (e) {
-    // e.g. Cloudflare R2: "PutBucketVersioning not implemented"; play.min.io: Access Denied
+    // e.g. Cloudflare R2: "PutBucketVersioning not implemented"
     return `could not turn on versioning: ${getErrorMessage(e).split("\n")[0]}`;
   }
 }

@@ -18,20 +18,18 @@ Emulator configs are the scenarios with `target: "emulator"` in `tests/helpers/s
 
 # Real services
 
-| Adapter             | Provider id | Javascript SDK        | Real service           | remarks                                                                 |
-| ------------------- | ----------- | --------------------- | ---------------------- | ----------------------------------------------------------------------- |
-| AdapterLocal        | `local`     | none                  | filesystem             |                                                                         |
-| AdapterAmazonS3     | `aws`       | @aws-sdk/client-s3    | Amazon AWS             |                                                                         |
-| AdapterS3           | `s3`        | @aws-sdk/client-s3    | Amazon AWS             |                                                                         |
-| AdapterBackblazeS3  | `b2-s3`     | @aws-sdk/client-s3    | Backblaze B2           |                                                                         |
-| AdapterCloudflareS3 | `r2`        | @aws-sdk/client-s3    | Cloudflare R2          |                                                                         |
-| AdapterCubbitS3     | `cubbit`    | @aws-sdk/client-s3    | Cubbit                 |                                                                         |
-| AdapterMinioS3      | `minio-s3`  | @aws-sdk/client-s3    | play.min.io            | as long as available; public credentials, anyone can delete the buckets |
-| AdapterMinio        | `minio`     | minio                 | play.min.io            | as long as available; public credentials, anyone can delete the buckets |
-| AdapterBackblazeB2  | `b2`        | backblaze-b2          | Backblaze B2           |                                                                         |
-| AdapterBackblazeB2F | `b2f`       | backblaze-b2          | Backblaze B2           | the functional example adapter, not published as a package              |
-| AdapterAzureBlob    | `azure`     | @azure/storage-blob   | Microsoft Blob Storage |                                                                         |
-| AdapterGoogleCloud  | `gs`        | @google-cloud/storage | Google Cloud Service   |                                                                         |
+| Adapter             | Provider id | Javascript SDK        | Real service           | remarks                                                    |
+| ------------------- | ----------- | --------------------- | ---------------------- | ---------------------------------------------------------- |
+| AdapterLocal        | `local`     | none                  | filesystem             |                                                            |
+| AdapterAmazonS3     | `aws`       | @aws-sdk/client-s3    | Amazon AWS             |                                                            |
+| AdapterS3           | `s3`        | @aws-sdk/client-s3    | Amazon AWS             |                                                            |
+| AdapterBackblazeS3  | `b2-s3`     | @aws-sdk/client-s3    | Backblaze B2           |                                                            |
+| AdapterCloudflareS3 | `r2`        | @aws-sdk/client-s3    | Cloudflare R2          |                                                            |
+| AdapterCubbitS3     | `cubbit`    | @aws-sdk/client-s3    | Cubbit                 |                                                            |
+| AdapterBackblazeB2  | `b2`        | backblaze-b2          | Backblaze B2           |                                                            |
+| AdapterBackblazeB2F | `b2f`       | backblaze-b2          | Backblaze B2           | the functional example adapter, not published as a package |
+| AdapterAzureBlob    | `azure`     | @azure/storage-blob   | Microsoft Blob Storage |                                                            |
+| AdapterGoogleCloud  | `gs`        | @google-cloud/storage | Google Cloud Service   |                                                            |
 
 Use the provider id in `TEST_PROVIDERS` and as `provider` in the workflow `.github/workflows/test-real-services.yml`.
 
@@ -49,15 +47,17 @@ Every way to log in is a scenario in `tests/helpers/scenarios.ts`, with an id li
 | --------- | --------------------------------------------- | ------------------------------------------------------- |
 | `local`   | **default**                                   | **default**                                             |
 | S3 family | **default**                                   | **default**                                             |
-| `minio`   | **default**                                   | **default**                                             |
+| `minio`   | **default**                                   | none                                                    |
 | `b2`      | none                                          | **default**                                             |
 | `b2f`     | none                                          | b2f (no default)                                        |
 | `azure`   | **connection-string**, account-key, sas-token | **account-key**, connection-string, sas-token, entra-id |
 | `gs`      | **default**                                   | **adc**, key-file, credentials, auth-client             |
 
-Default scenarios in bold; `b2f` has no default scenario, so it only runs in the smoke test, and runs all tests with `TEST_PROVIDERS=b2f`. The S3 family is `aws`, `s3`, `b2-s3`, `r2`, `cubbit` and `minio-s3`.
+Default scenarios in bold; `b2f` has no default scenario, so it only runs in the smoke test, and runs all tests with `TEST_PROVIDERS=b2f`. The S3 family is `aws`, `s3`, `b2-s3`, `r2` and `cubbit` against the real services, plus `minio-s3` against the emulator.
 
-Possible replacement for play.min.io: AIStor Free (`quay.io/minio/aistor/minio`) in a Docker container on the GitHub runner. AIStor Free is limited to a single node and needs a license file, which would be stored as a secret.
+MinIO (`minio` and `minio-s3`) is only tested against the Silo emulator. MinIO is software you run yourself, not a cloud service, and Silo is a fork of MinIO, so the emulator runs the same server software. The public demo server play.min.io was used before as the "real service", but its public credentials don't allow bucket policies or versioning, and anyone can delete its buckets.
+
+If a test against the official MinIO is ever needed, for instance because Silo and MinIO drift apart: AIStor Free (`quay.io/minio/aistor/minio`) could run in a Docker container in the weekly workflow. It's limited to a single node and needs a license file, stored as a secret of the `real-services` environment; pull requests from forks have no access to secrets, so the pull request CI keeps using Silo.
 
 # Possible communications
 

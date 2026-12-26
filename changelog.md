@@ -74,6 +74,8 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 - tests for every API method, and scenario tests: the life of a file, the selected bucket, special file names, many files and a public bucket
 - tests for uploading with a presigned upload url (per provider), for expired signed and presigned upload urls and for `checkIfBucketExists: false`
 - the old tests in `tests_old` are removed
+- MinIO (`minio` and `minio-s3`) is only tested against the Silo emulator, a fork of MinIO; the public demo server play.min.io is no longer used, its public credentials don't allow bucket policies or versioning
+- `npm test` runs the test files one at a time, like the weekly workflow: in parallel some services refuse requests
 - the arguments of the API methods are parsed in `src/arguments.ts`, which every adapter package contains
 - the functional Backblaze B2 adapter (`src/AdapterBackblazeB2F.ts`, provider `b2f`) is a complete example of an adapter without classes; it isn't published as a package, the test scenario `b2f` runs the tests with it (`TEST_PROVIDERS=b2f`)
 - `npm run check-packages` checks that every package contains all files it imports and declares all its dependencies; runs in CI and before publishing
