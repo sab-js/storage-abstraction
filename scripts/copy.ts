@@ -98,7 +98,11 @@ async function copy(): Promise<string> {
       //   );
       // }
 
-      if (["AdapterMinioS3", "AdapterCubbitS3", "AdapterBackblazeS3", "AdapterCloudflareS3"].indexOf(val) !== -1) {
+      // these adapters extend AdapterAmazonS3
+      if (
+        ["AdapterS3", "AdapterMinioS3", "AdapterCubbitS3", "AdapterBackblazeS3", "AdapterCloudflareS3"].indexOf(val) !==
+        -1
+      ) {
         acc.push(
           fs.promises.copyFile(
             path.join(...buildPath, `AdapterAmazonS3.${ext}`),

@@ -3,7 +3,9 @@
 > [!NOTE]
 > This package used to be published as `@tweedegolf/sab-adapter-s3`, which is deprecated. If you are upgrading, replace `@tweedegolf/sab-adapter-s3` with `@sab-js/adapter-s3` and use `@sab-js/storage-abstraction` instead of `@tweedegolf/storage-abstraction`.
 
-An adapter that provides an abstraction layer over the API of the Amazon S3 cloud storage service. It supports Amazon S3 and partly S3 compatible providers. The supported partly S3 compatible providers are: Cloudflare R2, Cubbit and the S3 API of Backblaze B2 and MinIO. Other S3 compatible providers may work as well.
+An adapter that provides an abstraction layer over the API of the Amazon S3 cloud storage service. It's meant for Amazon S3 and for services with an S3 compatible API that have no adapter of their own: pass the `endpoint` of the service in the config. It has the same implementation as the Amazon S3 adapter (`@sab-js/adapter-amazon-s3`).
+
+Cloudflare R2, Cubbit and the S3 APIs of Backblaze B2 and MinIO have their own adapter, which handles where the service differs from Amazon S3, like public buckets, public urls and presigned uploads: `@sab-js/adapter-cloudflare-s3`, `@sab-js/adapter-cubbit-s3`, `@sab-js/adapter-backblaze-s3` and `@sab-js/adapter-minio-s3`.
 
 This adapter is one of the adapters that is meant to be used as a plugin of the [Storage Abstraction package](https://www.npmjs.com/package/@sab-js/storage-abstraction). However it can be used standalone as well, see [below](#standalone).
 
@@ -136,7 +138,7 @@ For S3 compatible services `region` is mandatory as well but you don't have to p
 
 ### S3 Compatible Storage
 
-Cloudflare R2, Backblaze B2, Cubbit and MinIO are supported S3 compatible services. You can use the `AdapterAmazonS3` but you have to add a value for `endpoint` in the config.
+With a value for `endpoint` in the config, this adapter also works with Cloudflare R2, Backblaze B2, Cubbit and MinIO, as the examples below show. For these services it's better to use their own adapter though (see above): this adapter treats them like Amazon S3, so for instance making a bucket public or creating a presigned upload url may not work.
 
 #### Cloudflare R2
 

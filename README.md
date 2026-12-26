@@ -76,7 +76,7 @@ Therefor we decided to write one adapter with a strict Amazon S3 implementation 
 - AdapterMinioS3
 
 > [!NOTE]
-> The adapter `AdapterS3` is based on the code of the former version of `AdapterAmazonS3`. This means that if you are using a 1.x.x version of `AdapterAmazonS3` and you want to upgrade, you need to switch to `AdapterS3` or use the S3 adapter that matches your provider.
+> The adapter `AdapterS3` (provider `s3`) is for Amazon S3 and for services with an S3 compatible API that have no adapter of their own; pass the `endpoint` of the service in the config. Since version 3.1.0 it extends `AdapterAmazonS3` and only differs from it in its provider. Before, it had its own implementation that also handled Cloudflare R2, Cubbit and the S3 APIs of Backblaze B2 and MinIO; for these services, use their own adapter.
 
 > [!NOTE]
 > You might wonder why all adapter names starts with `sab-adapter`; sab is short for StorageABstraction. Sometimes we may refer to this library as sab or sablib.
@@ -127,7 +127,7 @@ export enum Provider {
   LOCAL = "local", // adapter for local storage (ideal for testing)
   GS = "gs", // Google Cloud Storage
   GCS = "gs", // alias of GS
-  S3 = "s3", // Amazon S3 and (partly) S3 compatible providers Cubbit, Cloudflare, Minio and Backblaze
+  S3 = "s3", // Amazon S3 and services with an S3 compatible API that have no adapter of their own
   AWS = "aws", // Amazon S3 or providers that are fully S3 compatible)
   AZURE = "azure", // Azure Storage Blob
   B2 = "b2", // BackBlaze B2 using native API with AdapterBackblazeB2
@@ -208,7 +208,7 @@ The protocol part of the url defines the storage provider and must match the val
 
 Note that some providers can be addressed by multiple protocols, e.g. for Google Cloud Storage you can use both `gcs` and `gs`.
 
-Also note that `s3` and `aws` are different adapters; `aws` only supports Amazon S3 and strict compatible S3 providers whereas `s3` supports Amazon S3, Cubbit, Cloudflare, MinIO S3 and Backblaze S3.
+Also note that `s3` and `aws` are different packages with the same implementation: `aws` is meant for Amazon S3, `s3` for other services with an S3 compatible API, with the `endpoint` of the service in the config. Cloudflare R2, Cubbit and the S3 APIs of Backblaze B2 and MinIO have their own adapter: `r2`, `cubbit`, `b2-s3` and `minio-s3`.
 
 <!--
 ```typescript

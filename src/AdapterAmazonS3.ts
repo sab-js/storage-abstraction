@@ -130,7 +130,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
         this._client = new S3Client(o);
       }
     } catch (e: unknown) {
-      this._configError = `[configError] ${getErrorMessage(e)} `;
+      this._configError = `[configError] ${getErrorMessage(e)}`;
     }
   }
 
@@ -209,7 +209,7 @@ export class AdapterAmazonS3 extends AbstractAdapter {
             // Principal: "*",
             Principal: { AWS: ["*"] },
             Action: ["s3:GetObject"],
-            Resource: [`arn: aws: s3:::${bucketName}/*`],
+            Resource: [`arn:aws:s3:::${bucketName}/*`],
           },
         ],
       };
@@ -478,6 +478,23 @@ export class AdapterAmazonS3 extends AbstractAdapter {
     fileName: string,
     _options: Options
   ): Promise<ResultObject> {
+    // With an endpoint, for a service with an S3 compatible API, the url is based on it, in the
+    // style the S3 client addresses the bucket: path style (endpoint/bucket/file) with
+    // forcePathStyle, otherwise virtual-hosted style (bucket.host/file).
+    const { endpoint, forcePathStyle } = this.config;
+    if (typeof endpoint === "string" && endpoint !== "") {
+      try {
+        const base = new URL(endpoint);
+        const path = base.pathname.replace(/\/+$/, "");
+        const url =
+          forcePathStyle === true
+            ? `${base.protocol}//${base.host}${path}/${bucketName}/${fileName}`
+            : `${base.protocol}//${bucketName}.${base.host}${path}/${fileName}`;
+        return { value: url, error: null };
+      } catch (e: unknown) {
+        return { value: null, error: `invalid endpoint "${endpoint}": ${getErrorMessage(e)}` };
+      }
+    }
     const url = `https://${bucketName}.s3.${this.config.region}.amazonaws.com/${fileName}`;
     return { value: url, error: null };
   }

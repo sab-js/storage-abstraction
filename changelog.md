@@ -36,6 +36,7 @@ The API hasn't changed, but some fixes change the behaviour of existing code. Up
 - **All adapters: `createBucket(options)`** without a bucket name uses the options, for instance `{ public: true }`; before, they were ignored and the selected bucket was created with the default settings. `createBucket()` also checks the name of the selected bucket, like a name that you pass.
 - **All adapters: `deleteBucket()`** without a bucket name returns a message as `value` if the selected bucket doesn't exist, like `deleteBucket(name)` does; before, it returned an error.
 - **Backblaze B2: `fileExists`** returns an error if the check itself fails, for instance because of a network error; before, it returned `false`.
+- **`AdapterS3` (provider `s3`) is only for Amazon S3 and other S3 compatible services without an adapter of their own**. It now extends `AdapterAmazonS3`. If you create an `AdapterS3` yourself with the provider `r2`, `cubbit`, `b2-s3` or `minio-s3`, use the adapter of that service instead: `AdapterCloudflareS3`, `AdapterCubbitS3`, `AdapterBackblazeS3` or `AdapterMinioS3`. Through the Storage, with `provider: "s3"`, nothing changes.
 - **Local, and Azure with a hierarchical namespace: a directory isn't a file**. `fileExists` returns `false` for the name of a directory, and `sizeOf` returns an error, like for a file that doesn't exist; before, `fileExists` returned `true`. Other providers already returned `false`, because there a directory is only a common prefix of file names.
 - **`storage.config` of a config url**: the local, MinIO, Google Cloud and Backblaze B2 adapters store the provider as `provider` instead of `type`.
 - **Config urls**: the values in the query string, the username and the password are URL decoded, e.g. `%2F` becomes `/`. A password may contain `:`, so in `key:secret:9000@bucket` the password is now `secret:9000` instead of `secret`. No adapter uses a port in that place; the MinIO adapter reads the port from the query string (`?port=9000`).
@@ -54,6 +55,8 @@ All packages have version 3.1.0 and require Node.js 22 or newer. Highlights, see
 - all adapters: `createBucket(options)` without a bucket name uses the options; the adapters no longer change the options and the `params` that you pass
 - Backblaze B2: `sizeOf`, `fileExists`, `getFileAsStream` and `removeFile` didn't find a file in a bucket with more than 1000 files
 - Backblaze B2 with the S3 API (`b2-s3`): `deleteBucket` failed with "Cannot delete non-empty bucket" after a file had been removed
+- S3: `AdapterS3` extends `AdapterAmazonS3`, which fixes `listFiles` and `clearBucket` with more than 1000 files; `getPublicURL` with an `endpoint` returns a url of that service
+- Amazon S3: `createBucket` with `{ public: true }` failed with "Policy has invalid resource"
 - Amazon S3, Cubbit, MinIO and Google Cloud: `deleteBucket` failed on a bucket with versioning after a file had been removed or overwritten; it now removes the older versions first, `clearBucket` keeps them
 - all adapters: new config option `checkIfBucketExists: false`, which skips the bucket check for all calls that work with files
 - all adapters: fewer requests; `sizeOf` makes one request less, and `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; Azure uploads a buffer in one request

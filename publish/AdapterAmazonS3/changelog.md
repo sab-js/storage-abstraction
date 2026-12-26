@@ -11,6 +11,8 @@
 - the option `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options` for it
 - new config option `checkIfBucketExists: false`: skips the check if the bucket exists for all calls that work with files and for `listFiles`, a request less per call; a call can still pass its own `checkIfBucketExists` option
 - `deleteBucket` failed on a bucket with versioning after a file had been removed or overwritten: the older versions and the delete markers stayed in the bucket; `deleteBucket` now removes them first (`clearBucket` keeps them)
+- `createBucket` with `{ public: true }` failed with "Policy has invalid resource": the policy contained an invalid ARN
+- `getPublicURL` with an `endpoint` in the config returns a url of that service instead of an Amazon S3 url: `endpoint/bucket/file` with `forcePathStyle`, otherwise `bucket.host/file`
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` instead of `type`, added missing commas
 
