@@ -14,6 +14,7 @@ import {
   CreateBucketCommand,
   DeleteObjectsCommand,
   DeleteBucketCommand,
+  GetBucketVersioningCommand,
   ListBucketsCommand,
   PutObjectCommand,
   HeadObjectCommand,
@@ -327,14 +328,48 @@ export class AdapterS3 extends AbstractAdapter {
 
   protected override async _deleteBucket(bucketName: string): Promise<ResultObject> {
     try {
-      const input = { Bucket: bucketName };
-      const command = new DeleteBucketCommand(input);
-      const response = await this._client.send(command);
-      // console.log(response);
+      const error = await this.removeAllVersions(bucketName);
+      if (error !== null) {
+        return { value: null, error };
+      }
+      await this._client.send(new DeleteBucketCommand({ Bucket: bucketName }));
       return { value: "ok", error: null };
     } catch (e: unknown) {
       return { value: null, error: getErrorMessage(e) };
     }
+  }
+
+  // On a bucket with versioning, older versions and the delete markers that removing a file leaves
+  // behind stay in the bucket after clearBucket, and the service only deletes an empty bucket. So
+  // they're removed before the bucket is deleted; its history goes with the bucket anyway. Without
+  // versioning there's nothing to remove; R2 doesn't support versioning and answers with an error,
+  // which counts as "off". Returns an error message, or null.
+  private async removeAllVersions(bucketName: string): Promise<null | string> {
+    try {
+      const { Status } = await this._client.send(new GetBucketVersioningCommand({ Bucket: bucketName }));
+      if (Status !== "Enabled" && Status !== "Suspended") {
+        return null;
+      }
+    } catch (e: unknown) {
+      return null;
+    }
+    const { value, error } = await this.getFileVersions(bucketName);
+    if (value === null) {
+      return error;
+    }
+    const objects = value
+      .filter((v): v is { Key: string; VersionId?: string } => typeof v.Key === "string")
+      .map(({ Key, VersionId }) => ({ Key, VersionId }));
+    // at most 1000 objects per request
+    for (let i = 0; i < objects.length; i += 1000) {
+      const { Errors } = await this._client.send(
+        new DeleteObjectsCommand({ Bucket: bucketName, Delete: { Objects: objects.slice(i, i + 1000), Quiet: true } })
+      );
+      if (typeof Errors !== "undefined" && Errors.length > 0) {
+        return Errors[0].Message ?? `could not delete all versions in bucket '${bucketName}'`;
+      }
+    }
+    return null;
   }
 
   protected override async _bucketExists(bucketName: string): Promise<ResultObjectBoolean> {

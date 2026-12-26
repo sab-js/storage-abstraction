@@ -13,6 +13,7 @@
 - the option `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options` for it
 - new config option `checkIfBucketExists: false`: skips the check if the bucket exists for all calls that work with files and for `listFiles`, a request less per call; a call can still pass its own `checkIfBucketExists` option
 - with the provider `b2-s3`: `deleteBucket` failed with "Cannot delete non-empty bucket" on Backblaze B2 after a file had been removed: `clearBucket` deleted the versions of the files but not the delete markers that removing a file leaves behind; it also only read the first 1000 versions
+- `deleteBucket` failed on a bucket with versioning after a file had been removed or overwritten: the older versions and the delete markers stayed in the bucket; `deleteBucket` now removes them first (`clearBucket` keeps them)
 - requires Node.js 22 or newer (`engines` field)
 - README: the examples use `provider` and `Provider` instead of `type` and `StorageType`, added missing commas
 

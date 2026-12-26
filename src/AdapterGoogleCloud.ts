@@ -351,7 +351,15 @@ export class AdapterGoogleCloud extends AbstractAdapter {
 
   protected override async _deleteBucket(name: string): Promise<ResultObject> {
     try {
-      await this._client.bucket(name).delete();
+      const bucket = this._client.bucket(name);
+      // On a bucket with versioning, the older versions stay in the bucket after clearBucket, and
+      // Google Cloud only deletes an empty bucket. So they're removed before the bucket is
+      // deleted; its history goes with the bucket anyway.
+      const [metadata] = await bucket.getMetadata();
+      if (metadata.versioning?.enabled === true) {
+        await bucket.deleteFiles({ versions: true, force: true });
+      }
+      await bucket.delete();
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };

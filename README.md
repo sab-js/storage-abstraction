@@ -736,6 +736,8 @@ export interface ResultObject {
 
 Removes all files in the bucket. If the call succeeds the `value` key will hold the string "ok". Backblaze B2 uses by default a form of versioning which can't be turned off, `clearBucket` automatically removes all existing versions of the file.
 
+On a bucket where you've turned on versioning yourself (for instance on Amazon S3, MinIO, Cubbit or Google Cloud), `clearBucket` removes the current files and keeps their older versions, so you keep the history that you turned versioning on for. `deleteBucket` removes the older versions too.
+
 The `bucketName` arg is optional; if you don't pass a value the selected bucket will be used. The selected bucket is the bucket that you've passed with the config upon instantiation or that you've set afterwards using `setSelectedBucket`. If no bucket is selected the value of the `error` key in the result object will set to `"no bucket selected"`.
 
 > Note: dependent on the type of storage and the credentials used, you may need extra access rights for this action.
@@ -758,6 +760,8 @@ export interface ResultObject {
 ```
 
 Deletes the bucket and all files in it. If the call succeeds the `value` key will hold the string "ok". If the deleted bucket was the selected bucket, selected bucket will be set to `null`.
+
+On a bucket with versioning, `deleteBucket` also removes all older versions of the files and the delete markers that removing a file leaves behind; the services only delete an empty bucket.
 
 Does not fail if the bucket doesn't exist.
 

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { dataPath } from "../helpers/paths";
 import { ok } from "../helpers/ok";
 import { getBucketProbe } from "../helpers/bucketExists";
+import { enableVersioning } from "../helpers/versioning";
 import { getSuiteScenarios, scenarioOptions, uniqueBucketName, useScenario } from "../helpers/getScenarios";
 
 for (const scenario of getSuiteScenarios()) {
@@ -33,6 +34,28 @@ for (const scenario of getSuiteScenarios()) {
       ok(await sab.storage.createBucket(bucketName));
       ok(await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("hello"), targetPath: "removed.txt" }));
       ok(await sab.storage.removeFile(bucketName, "removed.txt"));
+      ok(await sab.storage.deleteBucket(bucketName));
+      assert.equal(await getBucketProbe(sab.storage).exists(bucketName), false);
+    });
+
+    // The same with versioning turned on: the older versions and the delete markers must go too.
+    // The library has no versioning API, the helper turns it on with the SDK of the provider.
+    it("deletes a bucket with versioning from which a file was removed", async (t) => {
+      const bucketName = uniqueBucketName(scenario);
+      ok(await sab.storage.createBucket(bucketName));
+      const reason = await enableVersioning(sab.storage, bucketName);
+      if (reason !== null) {
+        await sab.storage.deleteBucket(bucketName);
+        t.skip(reason);
+        return;
+      }
+      ok(
+        await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("first"), targetPath: "versioned.txt" })
+      );
+      ok(
+        await sab.storage.addFileFromBuffer({ bucketName, buffer: Buffer.from("second"), targetPath: "versioned.txt" })
+      );
+      ok(await sab.storage.removeFile(bucketName, "versioned.txt"));
       ok(await sab.storage.deleteBucket(bucketName));
       assert.equal(await getBucketProbe(sab.storage).exists(bucketName), false);
     });

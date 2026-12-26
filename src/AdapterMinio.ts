@@ -194,10 +194,40 @@ export class AdapterMinio extends AbstractAdapter {
 
   protected override async _deleteBucket(name: string): Promise<ResultObject> {
     try {
+      await this.removeAllVersions(name);
       await this._client.removeBucket(name);
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
+    }
+  }
+
+  // On a bucket with versioning, older versions and the delete markers that removing a file leaves
+  // behind stay in the bucket after clearBucket, and MinIO only deletes an empty bucket. So they're
+  // removed before the bucket is deleted; its history goes with the bucket anyway.
+  private async removeAllVersions(name: string): Promise<void> {
+    try {
+      const { Status } = await this._client.getBucketVersioning(name);
+      if (Status !== "Enabled" && Status !== "Suspended") {
+        return;
+      }
+    } catch (e) {
+      return;
+    }
+    const versions = await new Promise<Array<{ name: string; versionId?: string }>>((resolve, reject) => {
+      const list: Array<{ name: string; versionId?: string }> = [];
+      const stream = this._client.listObjects(name, "", true, { IncludeVersion: true });
+      stream.on("data", (o) => {
+        if (typeof o.name === "string") {
+          // with IncludeVersion every entry has a versionId, the types of minio don't list it
+          list.push({ name: o.name, versionId: (o as { versionId?: string | null }).versionId ?? undefined });
+        }
+      });
+      stream.on("end", () => resolve(list));
+      stream.on("error", reject);
+    });
+    if (versions.length > 0) {
+      await this._client.removeObjects(name, versions);
     }
   }
 
