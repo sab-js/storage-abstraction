@@ -3,7 +3,15 @@ import { Readable } from "stream";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
 import { AdapterConfigMinio } from "./types/adapter_minio";
 import { getErrorMessage, parseUrl } from "./util";
 
@@ -22,25 +30,16 @@ export class AdapterMinio extends AbstractAdapter {
       if (value === null) {
         this._configError = `[configError] ${error}`;
       } else {
-        const {
-          protocol: type,
-          username: accessKey,
-          password: secretKey,
-          host: bucketName,
-          searchParams,
-        } = value;
+        const { protocol: provider, username: accessKey, password: secretKey, host: bucketName, searchParams } = value;
 
-        let endPoint: undefined | string;
-        if (searchParams !== null) {
-          ({ endPoint } = searchParams);
-          delete searchParams.endPoint;
-        }
+        // keep the other query parameters (port, useSSL, region); they are converted below
+        const { endPoint, ...options } = searchParams ?? {};
         if (accessKey === null || secretKey === null || typeof endPoint === "undefined") {
           this._configError = 'Please provide a value for "accessKey", "secretKey and "endPoint"';
           return;
         }
 
-        this._config = { type, accessKey, secretKey, endPoint };
+        this._config = { provider, ...options, accessKey, secretKey, endPoint };
 
         if (bucketName !== null) {
           this._config.bucketName = bucketName;
@@ -195,10 +194,40 @@ export class AdapterMinio extends AbstractAdapter {
 
   protected override async _deleteBucket(name: string): Promise<ResultObject> {
     try {
+      await this.removeAllVersions(name);
       await this._client.removeBucket(name);
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
+    }
+  }
+
+  // On a bucket with versioning, older versions and the delete markers that removing a file leaves
+  // behind stay in the bucket after clearBucket, and MinIO only deletes an empty bucket. So they're
+  // removed before the bucket is deleted; its history goes with the bucket anyway.
+  private async removeAllVersions(name: string): Promise<void> {
+    try {
+      const { Status } = await this._client.getBucketVersioning(name);
+      if (Status !== "Enabled" && Status !== "Suspended") {
+        return;
+      }
+    } catch (e) {
+      return;
+    }
+    const versions = await new Promise<Array<{ name: string; versionId?: string }>>((resolve, reject) => {
+      const list: Array<{ name: string; versionId?: string }> = [];
+      const stream = this._client.listObjects(name, "", true, { IncludeVersion: true });
+      stream.on("data", (o) => {
+        if (typeof o.name === "string") {
+          // with IncludeVersion every entry has a versionId, the types of minio don't list it
+          list.push({ name: o.name, versionId: (o as { versionId?: string | null }).versionId ?? undefined });
+        }
+      });
+      stream.on("end", () => resolve(list));
+      stream.on("error", reject);
+    });
+    if (versions.length > 0) {
+      await this._client.removeObjects(name, versions);
     }
   }
 
@@ -228,7 +257,7 @@ export class AdapterMinio extends AbstractAdapter {
     fileName: string,
     _options: Options
   ): Promise<ResultObject> {
-    let url = `https://${this.config.endPoint}`;
+    let url = `${this.config.useSSL ? "https" : "http"}://${this.config.endPoint}`;
     if (this.config.port) {
       url += `:${this.config.port}`;
     }
@@ -253,7 +282,7 @@ export class AdapterMinio extends AbstractAdapter {
     }
   }
 
-  protected override async _listFiles(bucketName: string, _numFiles: number): Promise<ResultObjectFiles> {
+  protected override async _listFiles(bucketName: string, numFiles: number): Promise<ResultObjectFiles> {
     try {
       const stream = this._client.listObjectsV2(bucketName, "", true);
       const files: Array<[string, number]> = [];
@@ -261,6 +290,11 @@ export class AdapterMinio extends AbstractAdapter {
         stream.on("data", function (obj) {
           if (typeof obj.name !== "undefined") {
             files.push([obj.name, obj.size]);
+          }
+          // stop listing once we have enough files
+          if (files.length >= numFiles) {
+            stream.destroy();
+            resolve({ value: files, error: null });
           }
         });
         stream.on("end", function () {
@@ -273,7 +307,7 @@ export class AdapterMinio extends AbstractAdapter {
       if (streamError !== null) {
         return { value: null, error: streamError };
       }
-      return { value: files, error: null };
+      return { value: files.slice(0, numFiles), error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
@@ -351,7 +385,7 @@ export class AdapterMinio extends AbstractAdapter {
     return this._config as AdapterConfigMinio;
   }
 
-  override  getConfig(): AdapterConfigMinio {
+  override getConfig(): AdapterConfigMinio {
     return this._config as AdapterConfigMinio;
   }
 
@@ -359,7 +393,7 @@ export class AdapterMinio extends AbstractAdapter {
     return this._client as Minio.Client;
   }
 
-  override  getServiceClient(): Minio.Client {
+  override getServiceClient(): Minio.Client {
     return this._client as Minio.Client;
   }
 }

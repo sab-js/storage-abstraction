@@ -18,11 +18,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: Provider.LOCAL,
-  directory: "path/to/directory",
-  mode: 750,
-};
+const configuration = { provider: Provider.LOCAL, directory: "path/to/directory", mode: 750 };
 
 const storage = new Storage(configuration);
 
@@ -33,7 +29,7 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
@@ -52,7 +48,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -70,18 +66,9 @@ export interface AdapterConfigLocal extends AdapterConfig {
 Examples with configuration object:
 
 ```typescript
-const s = new Storage({
-  type: Provider.LOCAL,
-  directory: "path/to/directory",
-  mode: 750,
-});
+const s = new Storage({ provider: Provider.LOCAL, directory: "path/to/directory", mode: 750 });
 
-const s = new Storage({
-  type: Provider.LOCAL,
-  directory: "path/to/directory",
-  mode: 750,
-  bucketName: "the-buck",
-});
+const s = new Storage({ provider: Provider.LOCAL, directory: "path/to/directory", mode: 750, bucketName: "the-buck" });
 ```
 
 Same examples with configuration url:
@@ -104,7 +91,7 @@ Examples:
 
 ```typescript
 const config = {
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/folder",
   mode: 488, // decimal literal
 };
@@ -117,7 +104,7 @@ const s = new Storage(url);
 // and the same with octal values:
 
 const config = {
-  type: Provider.LOCAL,
+  provider: Provider.LOCAL,
   directory: "path/to/folder",
   mode: 0o750, // octal literal
 };
@@ -137,9 +124,7 @@ You can also use the adapter standalone, without the need to create a Storage in
 ```typescript
 import { AdapterLocal } from "@sab-js/adapter-local";
 
-const a = new AdapterLocal({
-  directory: "path/to/directory",
-});
+const a = new AdapterLocal({ directory: "path/to/directory" });
 const r = await a.listBuckets();
 console.log(r);
 ```

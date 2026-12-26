@@ -1,0 +1,5 @@
+# Commits that only change formatting; git blame skips them.
+# GitHub uses this file automatically; locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Prettier: printWidth 120 and objectWrap "collapse", reformat everything
+ada00676728852653ef19d62f2f4cf3971fa5e80

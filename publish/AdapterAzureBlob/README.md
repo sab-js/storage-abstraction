@@ -16,11 +16,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: Provider.AZURE,
-  accountName: "yourAccount",
-  accountKey: "yourKey",
-};
+const configuration = { provider: Provider.AZURE, accountName: "yourAccount", accountKey: "yourKey" };
 
 const storage = new Storage(configuration);
 
@@ -31,7 +27,7 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
@@ -50,14 +46,14 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
 The type of the configuration object for this adapter:
 
 ```typescript
-export interface AdapterConfigAzure extends AdapterConfig {
+export interface AdapterConfigAzureBlob extends AdapterConfig {
   accountName?: string;
   connectionString?: string;
   accountKey?: string;
@@ -73,31 +69,28 @@ You can omit the protocol of `blobDomain`. If you set `blobDomain` to `localhost
 Examples with configuration object:
 
 ```typescript
+const s = new Storage({ provider: Provider.AZURE, accountName: "your-account-name", accountKey: "your-account-key" });
+
 const s = new Storage({
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "your-account-name",
   accountKey: "your-account-key",
+  bucketName: "the-buck",
+  maxTries: 3,
 });
 
 const s = new Storage({
-  type: Provider.AZURE,
-  accountName: "your-account-name",
-  accountKey: "your-account-key",
-  bucketName: "the-buck"
-  maxTries: 3
-});
-
-const s = new Storage({
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   accountName: "your-account-name",
   sasToken: "your-sas-token",
   blobDomain: "your-blob-domain", // Defaults to blob.core.windows.net
-  bucketName: "the-buck"
+  bucketName: "the-buck",
 });
 
 const s = new Storage({
-  type: Provider.AZURE,
-  connectionString: "DefaultEndpointsProtocol=http;AccountName=test;AccountKey=test;BlobEndpoint=http://127.0.0.1:10000/test"
+  provider: Provider.AZURE,
+  connectionString:
+    "DefaultEndpointsProtocol=http;AccountName=test;AccountKey=test;BlobEndpoint=http://127.0.0.1:10000/test",
 });
 ```
 
@@ -113,14 +106,31 @@ For more information about configuration urls please read [this](https://github.
 
 ## Login to Microsoft Azure Blob Storage
 
-There are multiple ways to login to Azure Blob Storage. Microsoft recommends to use passwordless (Microsoft Entra) authorization, for this you need to provide a value for `accountName` which is the name of your storage account. Then you can either login using the Azure CLI command `az login` or by setting the following environment variables:
+There are multiple ways to login to Azure Blob Storage. Microsoft recommends to use passwordless (Microsoft Entra) authorization, for this you only need to provide a value for `accountName` which is the name of your storage account. The adapter then logs in with `DefaultAzureCredential` from `@azure/identity`, which tries these ways to log in, among others:
 
-```shell
-AZURE_TENANT_ID
-AZURE_CLIENT_ID
-AZURE_CLIENT_SECRET
+- a service principal, with these environment variables:
 
-```
+  ```shell
+  AZURE_TENANT_ID
+  AZURE_CLIENT_ID
+  AZURE_CLIENT_SECRET
+  ```
+
+- workload identity federation, for instance in Kubernetes with Azure Workload Identity, with these environment variables (in a pod they are set for you):
+
+  ```shell
+  AZURE_TENANT_ID
+  AZURE_CLIENT_ID
+  AZURE_FEDERATED_TOKEN_FILE
+  ```
+
+- a managed identity, if your code runs on Azure
+- the account you're logged in with through the Azure CLI command `az login`
+
+The identity needs a data role on the storage account, like Storage Blob Data Contributor. Management roles like Owner or Contributor don't give access to the blobs.
+
+> [!NOTE]
+> `DefaultAzureCredential` uses the first way to log in that is available. On a development machine where you are logged in with `az login`, it may use your own account if the way to log in you intended isn't available, for instance because an environment variable is missing or misspelled.
 
 You can find these values in the Azure Portal, see the [documentation](https://learn.microsoft.com/en-us/azure/developer/javascript/sdk/authentication/local-development-environment-developer-account?tabs=azure-portal%2Csign-in-azure-powershell) on Microsoft website.
 
@@ -138,18 +148,19 @@ This does not mean that the file hasn't been uploaded, it simply means that no p
 
 ## Azurite
 
-You can your code with Azurite. I would recommend using the commandline version. The VS Code plugin versions has some flaws in my experience. 
+You can your code with Azurite. I would recommend using the commandline version. The VS Code plugin versions has some flaws in my experience.
 
 ```typescript
 // connect to Azurite using the builtin account
 const config = {
-  type: Provider.AZURE,
+  provider: Provider.AZURE,
   bucketName: "test",
   accountName: "devstoreaccount1",
   accountKey: "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==",
   blobDomain: "127.0.0.1:10000",
-}
+};
 ```
+
 > [!NOTE]
 > Azurite does not support passwordless login
 
@@ -160,9 +171,7 @@ You can also use the adapter standalone, without the need to create a Storage in
 ```typescript
 import { AdapterAzureBlob } from "@sab-js/adapter-azure-blob";
 
-const a = new AdapterAzureBlob({
-  accountName: "yourAccount",
-});
+const a = new AdapterAzureBlob({ accountName: "yourAccount" });
 const r = await a.listBuckets();
 console.log(r);
 ```

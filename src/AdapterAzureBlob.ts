@@ -1,10 +1,24 @@
 import { Readable } from "stream";
-import { AnonymousCredential, BlobGenerateSasUrlOptions, BlobSASPermissions, BlobServiceClient, StorageSharedKeyCredential, } from "@azure/storage-blob";
+import {
+  AnonymousCredential,
+  BlobGenerateSasUrlOptions,
+  BlobSASPermissions,
+  BlobServiceClient,
+  StorageSharedKeyCredential,
+} from "@azure/storage-blob";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
 import { AdapterConfigAzureBlob } from "./types/adapter_azure_blob";
 import { getErrorMessage, parseUrl } from "./util";
 
@@ -49,8 +63,7 @@ export class AdapterAzureBlob extends AbstractAdapter {
     }
 
     if (!this.config.accountName && !this.config.connectionString) {
-      this._configError =
-        '[configError] Please provide at least a value for "accountName" or for "connectionString';
+      this._configError = '[configError] Please provide at least a value for "accountName" or for "connectionString';
       return;
     }
     if (typeof this.config.accountKey !== "undefined") {
@@ -126,19 +139,15 @@ export class AdapterAzureBlob extends AbstractAdapter {
     } else {
       endpoint = `https://${this.config.accountName}.blob.core.windows.net`;
     }
-    // console.log(endpoint);
     return endpoint;
   }
 
   // protected, called by methods of public API via AbstractAdapter
 
   protected override async _listBuckets(): Promise<ResultObjectBuckets> {
-    // let i = 0;
     try {
       const bucketNames = [];
-      // let i = 0;
       for await (const container of this._client.listContainers()) {
-        // console.log(`${i++} ${container.name}`);
         bucketNames.push(container.name);
       }
       return { value: bucketNames, error: null };
@@ -181,7 +190,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
       }
       delete options.start;
       delete options.end;
-      // console.log(offset, count, options);
 
       try {
         const stream = await file.download(offset, count, options as object);
@@ -220,7 +228,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
       } else {
         exp.setSeconds(exp.getSeconds() + options.expiresIn);
       }
-      // console.log(exp)
       const sasOptions: BlobGenerateSasUrlOptions = {
         permissions: options.permissions || BlobSASPermissions.parse("r"),
         expiresOn: exp,
@@ -234,20 +241,17 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _clearBucket(name: string): Promise<ResultObject> {
     try {
-      // const containerClient = this._client.getContainerClient(name);
-      // const blobs = containerClient.listBlobsFlat();
-      // for await (const blob of blobs) {
-      //   console.log(blob.name);
-      //   await containerClient.deleteBlob(blob.name);
-      // }
+      // a flat list contains all blobs, also those in "subdirectories" (names with a "/")
       const containerClient = this._client.getContainerClient(name);
-      const blobs = containerClient.listBlobsByHierarchy("/");
-      for await (const blob of blobs) {
-        if (blob.kind === "prefix") {
-          // console.log("prefix", blob);
-        } else {
-          await containerClient.deleteBlob(blob.name);
-        }
+      const names: Array<string> = [];
+      for await (const blob of containerClient.listBlobsFlat()) {
+        names.push(blob.name);
+      }
+      // With a hierarchical namespace (Data Lake Storage Gen2) the list also contains the
+      // directories, and a directory can only be deleted when it's empty. A path always sorts after
+      // its directory, so in reverse order the contents of a directory are deleted first.
+      for (const blobName of names.sort().reverse()) {
+        await containerClient.deleteBlob(blobName);
       }
       return { value: "ok", error: null };
     } catch (e) {
@@ -258,7 +262,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
   protected override async _deleteBucket(name: string): Promise<ResultObject> {
     try {
       const del = await this._client.deleteContainer(name);
-      //console.log('deleting container: ', del);
       return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
@@ -273,15 +276,24 @@ export class AdapterAzureBlob extends AbstractAdapter {
         [name, prefix] = bucketName.split("/");
       }
       const listOptions = {
-        includeMetadata: false,
+        // to recognize directories, see below
+        includeMetadata: true,
         includeSnapshots: false,
         prefix, // Filter results by blob name prefix
       };
       const files: [string, number][] = [];
       const data = this._client.getContainerClient(name).listBlobsFlat(listOptions);
       for await (const blob of data) {
+        // with a hierarchical namespace (Data Lake Storage Gen2) the list also contains the
+        // directories, as blobs with the metadata hdi_isfolder
+        if (blob.metadata?.hdi_isfolder === "true") {
+          continue;
+        }
         if (typeof blob.properties.contentLength !== "undefined") {
           files.push([blob.name, blob.properties.contentLength]);
+        }
+        if (files.length >= numFiles) {
+          break;
         }
       }
       return { value: files, error: null };
@@ -292,28 +304,24 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _addFile(params: FileBufferParams | FileStreamParams): Promise<ResultObject> {
     try {
-      let readStream: undefined | Readable;
-      if (typeof (params as FileBufferParams).buffer !== "undefined") {
-        readStream = new Readable();
-        readStream._read = (): void => { }; // _read is required but you can noop it
-        readStream.push((params as FileBufferParams).buffer);
-        readStream.push(null);
-      } else if (typeof (params as FileStreamParams).stream !== "undefined") {
-        readStream = (params as FileStreamParams).stream;
-      }
-      if (typeof readStream === "undefined") {
-        return { value: null, error: `could not read local file, buffer or stream` };
-      }
       const file = this._client
         .getContainerClient(params.bucketName as string)
         .getBlobClient(params.targetPath)
         .getBlockBlobClient();
-      const writeStream = await file.uploadStream(readStream, 64000, 20, params.options);
-      if (writeStream.errorCode) {
-        return { value: null, error: writeStream.errorCode };
+      let response;
+      if (typeof (params as FileBufferParams).buffer !== "undefined") {
+        // a buffer goes in a single request up to 256 MB, larger buffers in blocks
+        response = await file.uploadData((params as FileBufferParams).buffer, params.options);
+      } else if (typeof (params as FileStreamParams).stream !== "undefined") {
+        // the size of a stream isn't known, so it always goes in blocks
+        response = await file.uploadStream((params as FileStreamParams).stream, 64000, 20, params.options);
       } else {
-        return { value: "ok", error: null };
+        return { value: null, error: `could not read local file, buffer or stream` };
       }
+      if (response.errorCode) {
+        return { value: null, error: response.errorCode };
+      }
+      return { value: "ok", error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
@@ -332,7 +340,11 @@ export class AdapterAzureBlob extends AbstractAdapter {
   protected override async _sizeOf(bucketName: string, fileName: string): Promise<ResultObjectNumber> {
     try {
       const blob = this._client.getContainerClient(bucketName).getBlobClient(fileName);
-      const length = (await blob.getProperties()).contentLength;
+      const { contentLength: length, metadata } = await blob.getProperties();
+      // a directory, see _fileExists
+      if (metadata?.hdi_isfolder === "true") {
+        return { value: null, error: `${fileName} is a directory, not a file` };
+      }
       if (typeof length === "undefined") {
         return { value: null, error: `could not calculate filesize of ${fileName}` };
       }
@@ -366,12 +378,15 @@ export class AdapterAzureBlob extends AbstractAdapter {
 
   protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
     try {
-      const exists = await this._client
-        .getContainerClient(bucketName)
-        .getBlobClient(fileName)
-        .exists();
-      return { value: exists, error: null };
+      const blob = this._client.getContainerClient(bucketName).getBlobClient(fileName);
+      const { metadata } = await blob.getProperties();
+      // with a hierarchical namespace (Data Lake Storage Gen2) a directory is a blob with the
+      // metadata hdi_isfolder; it isn't a file
+      return { value: metadata?.hdi_isfolder !== "true", error: null };
     } catch (e) {
+      if ((e as { statusCode?: number }).statusCode === 404) {
+        return { value: false, error: null };
+      }
       return { value: null, error: getErrorMessage(e) };
     }
   }
@@ -401,9 +416,7 @@ export class AdapterAzureBlob extends AbstractAdapter {
         permissions = options.permissions;
       }
 
-      const blockBlobClient = this._client
-        .getContainerClient(bucketName)
-        .getBlockBlobClient(fileName);
+      const blockBlobClient = this._client.getContainerClient(bucketName).getBlockBlobClient(fileName);
       const url = await blockBlobClient.generateSasUrl({
         permissions: BlobSASPermissions.from(permissions),
         expiresOn: expires,
@@ -413,31 +426,6 @@ export class AdapterAzureBlob extends AbstractAdapter {
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };
     }
-
-    /*
-    // Set the permissions for the SAS token
-    const permissions = new ContainerSASPermissions();
-    permissions.write = true; // Allow write access
-
-    // Set the expiry time for the SAS token
-    const expiryDate = new Date();
-    expiryDate.setMinutes(expiryDate.getMinutes() + 30); // Token valid for 30 minutes
-
-    // Generate the SAS token
-    const sasToken = generateBlobSASQueryParameters({
-      containerName: bucketName,
-      blobName: fileName,
-      permissions: permissions,
-      startsOn: new Date(Date.now() - 1 * 60 * 1000),
-      expiresOn: expiryDate
-    }, new StorageSharedKeyCredential(this.config.accountName, this.config.accountKey)).toString();
-
-    console.log(this.config.accountName, this.config.accountKey, sasToken);
-    // Construct the presigned URL
-    const url = `${this._client.getContainerClient(bucketName).getBlobClient(fileName).url}?${sasToken}`;
-    return { value: { url }, error: null };
-    */
-    // /*
   }
 
   // public

@@ -2,8 +2,24 @@ import B2 from "backblaze-b2";
 import { AbstractAdapter } from "./AbstractAdapter";
 import { Options, StreamOptions, Provider } from "./types/general";
 import { FileBufferParams, FileStreamParams } from "./types/add_file_params";
-import { ResultObject, ResultObjectBoolean, ResultObjectBuckets, ResultObjectFiles, ResultObjectNumber, ResultObjectObject, ResultObjectStream, } from "./types/result";
-import { AdapterConfigBackblazeB2, BackblazeB2Bucket, BucketB2, FileB2, ResultObjectBucketB2, ResultObjectFileB2, ResultObjectFilesB2, } from "./types/adapter_backblaze_b2";
+import {
+  ResultObject,
+  ResultObjectBoolean,
+  ResultObjectBuckets,
+  ResultObjectFiles,
+  ResultObjectNumber,
+  ResultObjectObject,
+  ResultObjectStream,
+} from "./types/result";
+import {
+  AdapterConfigBackblazeB2,
+  BackblazeB2Bucket,
+  BucketB2,
+  FileB2,
+  ResultObjectBucketB2,
+  ResultObjectFileB2,
+  ResultObjectFilesB2,
+} from "./types/adapter_backblaze_b2";
 import { getErrorMessage, parseUrl } from "./util";
 
 export class AdapterBackblazeB2 extends AbstractAdapter {
@@ -24,22 +40,21 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
         this._configError = `[configError] ${error}`;
       } else {
         const {
-          protocol: type,
+          protocol: provider,
           username: applicationKeyId,
           password: applicationKey,
           host: bucketName,
           searchParams,
         } = value;
         if (applicationKey === null || applicationKeyId === null) {
-          this._configError =
-            'Please provide both a value for "applicationKey" and "applicationKeyId"';
+          this._configError = 'Please provide both a value for "applicationKey" and "applicationKeyId"';
           return;
         }
 
         if (searchParams !== null) {
-          this._config = { type, applicationKeyId, applicationKey, ...searchParams };
+          this._config = { provider, applicationKeyId, applicationKey, ...searchParams };
         } else {
-          this._config = { type, applicationKeyId, applicationKey };
+          this._config = { provider, applicationKeyId, applicationKey };
         }
         if (bucketName !== null) {
           this._config.bucketName = bucketName;
@@ -103,7 +118,8 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
   private async getFiles(
     bucketName: string,
     versioning: boolean = this.versioning,
-    numFiles = 1000
+    numFiles = 1000,
+    prefix = ""
   ): Promise<ResultObjectFilesB2> {
     const { value: bucket, error } = await this.getBucket(bucketName);
     if (error !== null) {
@@ -114,32 +130,19 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
 
     try {
-      let data: {
-        files: Array<{
-          fileId: string;
-          fileName: string;
-          contentType: string;
-          contentLength: number;
-        }>;
-      };
-      // const options: ListFileVersionsOpts = {
-      const options = {
-        bucketId: bucket.id,
-        maxFileCount: numFiles,
-      };
+      let data: { files: Array<{ fileId: string; fileName: string; contentType: string; contentLength: number }> };
+      // startFileId must be left out: B2 rejects an empty string
+      const options = { bucketId: bucket.id, maxFileCount: numFiles };
       if (versioning) {
-        ({ data } = await this._client.listFileVersions(options));
+        // backblaze-b2 doesn't pass `prefix` to b2_list_file_versions, so it is added to the
+        // request data directly
+        ({ data } = await this._client.listFileVersions({ ...options, axios: { data: { prefix } } } as any));
       } else {
-        ({ data } = await this._client.listFileNames(options));
+        ({ data } = await this._client.listFileNames({ ...options, prefix } as any));
       }
       return {
         value: data.files.map(({ fileId, fileName, contentType, contentLength }) => {
-          return {
-            id: fileId,
-            name: fileName,
-            contentType,
-            contentLength,
-          };
+          return { id: fileId, name: fileName, contentType, contentLength };
         }),
         error: null,
       };
@@ -149,7 +152,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
   }
 
   private async getFile(bucketName: string, name: string): Promise<ResultObjectFileB2> {
-    const { value: files, error } = await this.getFiles(bucketName, false);
+    const { value: files, error } = await this.getFiles(bucketName, false, 1000, name);
     if (error !== null) {
       return { value: null, error };
     }
@@ -175,8 +178,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     }
 
     try {
-      const { data }: { data: { buckets: Array<{ bucketName: string }> } } =
-        await this._client.listBuckets();
+      const { data }: { data: { buckets: Array<{ bucketName: string }> } } = await this._client.listBuckets();
       const value = data.buckets.map(({ bucketName }) => bucketName);
       return { value, error: null };
     } catch (e) {
@@ -190,34 +192,28 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       return { value: null, error };
     }
 
+    const { public: isPublic, ...rest } = options;
     let bucketType = "allPrivate";
-
-    if (options.public === true) {
-      options.bucketType = "allPublic";
-    }
-
-    if (typeof options.bucketType !== "undefined") {
-      bucketType = options.bucketType;
+    if (isPublic === true) {
+      bucketType = "allPublic";
+    } else if (typeof rest.bucketType !== "undefined") {
+      bucketType = rest.bucketType;
     }
 
     if (bucketType !== "allPrivate" && bucketType !== "allPublic") {
       return {
         value: null,
-        error: `Bucket type '${options.bucketType}' is not valid: must be either 'allPrivate' or 'allPublic'`,
+        error: `Bucket type '${bucketType}' is not valid: must be either 'allPrivate' or 'allPublic'`,
       };
     }
 
     try {
-      const { data } = await this._client.createBucket({
-        ...options,
-        bucketName: name,
-        bucketType,
-      });
-      const { bucketType: _type } = data;
-      // console.log(_type);
+      await this._client.createBucket({ ...rest, bucketName: name, bucketType });
       return { value: "ok", error: null };
     } catch (e) {
-      return { value: null, error: (e as any).response.data.message };
+      // eslint-disable-next-line
+      const message = (e as any)?.response?.data?.message;
+      return { value: null, error: typeof message === "string" ? message : getErrorMessage(e) };
     }
   }
 
@@ -315,13 +311,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       const { data } = await this._client.downloadFileById({
         fileId: file.id,
         responseType: "stream",
-        axios: {
-          headers: {
-            "Content-Type": file.contentType,
-            Range: range,
-          },
-          ...options,
-        },
+        axios: { headers: { "Content-Type": file.contentType, Range: range }, ...options },
       });
       return { value: data, error: null };
     } catch (e) {
@@ -334,10 +324,12 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     fileName: string,
     _options: Options
   ): Promise<ResultObject> {
-    return {
-      value: `${this._client.downloadUrl}/file/${bucketName}/${fileName}`,
-      error: null,
-    };
+    // the download url is only known after authorization
+    const { error } = await this.authorize();
+    if (error !== null) {
+      return { value: null, error };
+    }
+    return { value: `${this._client.downloadUrl}/file/${bucketName}/${fileName}`, error: null };
   }
 
   protected override async _getSignedURL(
@@ -345,6 +337,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     fileName: string,
     options: Options
   ): Promise<ResultObject> {
+    const { error } = await this.authorize();
+    if (error !== null) {
+      return { value: null, error };
+    }
+
     try {
       const data = await this.getBucket(bucketName);
       if (data.error !== null) {
@@ -382,9 +379,9 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       return { value: null, error };
     }
 
-    const data = await this.getFiles(bucketName, true);
+    const data = await this.getFiles(bucketName, true, 1000, fileName);
     if (data.value === null) {
-      return { value: null, error };
+      return { value: null, error: data.error };
     }
 
     const { value: files } = data;
@@ -397,10 +394,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       // delete the file, if the file has more versions, delete the most recent version
       const file = files[index];
       try {
-        await this._client.deleteFileVersion({
-          fileId: file.id,
-          fileName: file.name,
-        });
+        await this._client.deleteFileVersion({ fileId: file.id, fileName: file.name });
         return { value: "ok", error: null };
       } catch (e) {
         return { value: null, error: getErrorMessage(e) };
@@ -413,10 +407,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
             .filter((f: FileB2) => f.name === fileName)
             .map(({ id: fileId, name: fileName }) => {
               // console.log(fileName, fileId);
-              return this._client.deleteFileVersion({
-                fileId,
-                fileName,
-              });
+              return this._client.deleteFileVersion({ fileId, fileName });
             })
         );
         return { value: "ok", error: null };
@@ -440,12 +431,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
 
     try {
       const _data = await Promise.all(
-        files.map((file: FileB2) =>
-          this._client.deleteFileVersion({
-            fileId: file.id,
-            fileName: file.name,
-          })
-        )
+        files.map((file: FileB2) => this._client.deleteFileVersion({ fileId: file.id, fileName: file.name }))
       );
       // console.log("[clearBucket]", _data);
       return { value: "ok", error: null };
@@ -527,9 +513,7 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
 
     try {
       const { data } = await this._client.listBuckets();
-      const index = data.buckets.findIndex(
-        (bucket: BackblazeB2Bucket) => bucket.bucketName === bucketName
-      );
+      const index = data.buckets.findIndex((bucket: BackblazeB2Bucket) => bucket.bucketName === bucketName);
       if (index === -1) {
         return { value: null, error: `Could not find the bucket "${bucketName}"` };
       }
@@ -541,12 +525,13 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
   }
 
   protected override async _fileExists(bucketName: string, fileName: string): Promise<ResultObjectBoolean> {
-    const { error, value } = await this._sizeOf(bucketName, fileName);
+    const { error } = await this._sizeOf(bucketName, fileName);
     if (error === null) {
       return { value: true, error: null };
-    } else {
+    } else if (error.startsWith("Could not find file")) {
       return { value: false, error: null };
     }
+    return { value: null, error };
   }
 
   protected override async _getPresignedUploadURL(
@@ -554,6 +539,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
     _fileName: string,
     _options: Options
   ): Promise<ResultObjectObject> {
+    const { error } = await this.authorize();
+    if (error !== null) {
+      return { value: null, error };
+    }
+
     try {
       const data = await this.getBucket(bucketName);
       if (data.error !== null) {
@@ -561,9 +551,11 @@ export class AdapterBackblazeB2 extends AbstractAdapter {
       }
       const { value: bucket } = data;
       const { id: bucketId } = bucket as BucketB2;
-      const {
-        value: { uploadUrl, authorizationToken },
-      } = (await this.getUploadUrl(bucketId)) as any;
+      const data2 = await this.getUploadUrl(bucketId);
+      if (data2.value === null) {
+        return { value: null, error: data2.error };
+      }
+      const { uploadUrl, authorizationToken } = data2.value;
       return { value: { url: uploadUrl, authToken: authorizationToken }, error: null };
     } catch (e) {
       return { value: null, error: getErrorMessage(e) };

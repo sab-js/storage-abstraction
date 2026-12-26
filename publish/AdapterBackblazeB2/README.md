@@ -16,11 +16,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: Provider.B2,
-  applicationKey: "key",
-  applicationKeyId: "keyId",
-};
+const configuration = { provider: Provider.B2, applicationKey: "key", applicationKeyId: "keyId" };
 
 const storage = new Storage(configuration);
 
@@ -31,7 +27,7 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
@@ -50,14 +46,14 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
 The type of the configuration object for this adapter:
 
 ```typescript
-export interface AdapterConfigB2 extends AdapterConfig {
+export interface AdapterConfigBackblazeB2 extends AdapterConfig {
   applicationKey: string;
   applicationKeyId: string;
 }
@@ -68,14 +64,10 @@ export interface AdapterConfigB2 extends AdapterConfig {
 Examples with configuration object:
 
 ```typescript
-const s = new Storage({
-  type: Provider.B2,
-  applicationKeyId: "your-key-id",
-  applicationKey: "your-key",
-});
+const s = new Storage({ provider: Provider.B2, applicationKeyId: "your-key-id", applicationKey: "your-key" });
 
 const s = new Storage({
-  type: Provider.B2,
+  provider: Provider.B2,
   applicationKeyId: "your-key-id",
   applicationKey: "your-key",
   bucketName: "the-buck",
@@ -99,10 +91,7 @@ You can also use the adapter standalone, without the need to create a Storage in
 ```typescript
 import { AdapterBackblazeB2 } from "@sab-js/adapter-backblaze-b2";
 
-const a = new AdapterBackblazeB2({
-  applicationKey: "key",
-  applicationKeyId: "keyId",
-});
+const a = new AdapterBackblazeB2({ applicationKey: "key", applicationKeyId: "keyId" });
 const r = await a.listBuckets();
 console.log(r);
 ```

@@ -7,12 +7,7 @@ import { Options } from "./general";
  * @param targetPath path to copy the file to, folders will be created automatically
  * @param options additional option such as access rights
  **/
-export type FilePathParams = {
-  bucketName?: string;
-  origPath: string;
-  targetPath: string;
-  options?: Options;
-};
+export type FilePathParams = { bucketName?: string; origPath: string; targetPath: string; options?: Options };
 
 /**
  * @param bucketName name of the bucket you want to use
@@ -20,12 +15,7 @@ export type FilePathParams = {
  * @param targetPath path to the file to save the buffer to, folders will be created automatically
  * @param options additional option such as access rights
  **/
-export type FileBufferParams = {
-  bucketName?: string;
-  buffer: Buffer;
-  targetPath: string;
-  options?: Options;
-};
+export type FileBufferParams = { bucketName?: string; buffer: Buffer; targetPath: string; options?: Options };
 
 /**
  * @param bucketName name of the bucket you want to use
@@ -33,9 +23,4 @@ export type FileBufferParams = {
  * @param targetPath path to the file to save the stream to, folders will be created automatically
  * @param options additional option such as access rights
  **/
-export type FileStreamParams = {
-  bucketName?: string;
-  stream: Readable;
-  targetPath: string;
-  options?: Options;
-};
+export type FileStreamParams = { bucketName?: string; stream: Readable; targetPath: string; options?: Options };

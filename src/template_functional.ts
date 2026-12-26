@@ -65,9 +65,7 @@ const addFileFromStream = async (params: FileStreamParams): Promise<ResultObject
   error: null,
 });
 
-const addFile = async (
-  params: FileStreamParams | FileBufferParams | FileStreamParams
-): Promise<ResultObject> => ({
+const addFile = async (params: FileStreamParams | FileBufferParams | FileStreamParams): Promise<ResultObject> => ({
   value: "https://public.url",
   error: null,
 });
@@ -77,11 +75,7 @@ const addFile = async (
  * arg2: fileName or options
  * arg3: options
  */
-const getFileAsURL = async (
-  arg1: string,
-  arg2?: string | Options,
-  arg3?: Options
-): Promise<ResultObject> => {
+const getFileAsURL = async (arg1: string, arg2?: string | Options, arg3?: Options): Promise<ResultObject> => {
   return { value: "https://public.url", error: null };
 };
 
@@ -103,11 +97,7 @@ const getFileAsStream = async (
  * arg2: fileName or options
  * arg3: options
  */
-const removeFile = async (
-  arg1: string,
-  arg2?: string | boolean,
-  arg3?: boolean
-): Promise<ResultObject> => {
+const removeFile = async (arg1: string, arg2?: string | boolean, arg3?: boolean): Promise<ResultObject> => {
   return { value: "ok", error: null };
 };
 

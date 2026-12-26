@@ -3,7 +3,7 @@
 > [!NOTE]
 > This package used to be published as `@tweedegolf/sab-adapter-amazon-s3`, which is deprecated. If you are upgrading, replace `@tweedegolf/sab-adapter-amazon-s3` with `@sab-js/adapter-amazon-s3` and use `@sab-js/storage-abstraction` instead of `@tweedegolf/storage-abstraction`.
 
-An adapter that provides an abstraction layer over the API of the Amazon S3 cloud storage service and other *fully* S3 compatible services.
+An adapter that provides an abstraction layer over the API of the Amazon S3 cloud storage service and other _fully_ S3 compatible services.
 
 This adapter is one of the adapters that is meant to be used as a plugin of the [Storage Abstraction package](https://www.npmjs.com/package/@sab-js/storage-abstraction). However it can be used standalone as well, see [below](#standalone).
 
@@ -16,9 +16,7 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 ```typescript
 import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: Provider.AWS,
-};
+const configuration = { provider: Provider.AWS };
 
 const storage = new Storage(configuration);
 
@@ -29,7 +27,7 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
@@ -48,7 +46,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -58,10 +56,7 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigAmazonS3 extends AdapterConfig {
   region?: string;
   endpoint?: string;
-  credentials?: {
-    accessKeyId?: string;
-    secretAccessKey?: string;
-  };
+  credentials?: { accessKeyId?: string; secretAccessKey?: string };
   accessKeyId?: string;
   secretAccessKey?: string;
 }
@@ -72,16 +67,12 @@ export interface AdapterConfigAmazonS3 extends AdapterConfig {
 Examples with configuration object:
 
 ```typescript
-const s = new Storage({
-  type: Provider.AWS,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
-});
+const s = new Storage({ provider: Provider.AWS, accessKeyId: "your-key-id", secretAccessKey: "your-secret" });
 
 const s = new Storage({
-  type: Provider.AWS,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.AWS,
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   region: "eu-west-1",
   bucketName: "the-buck",
 });
@@ -90,13 +81,9 @@ const s = new Storage({
 Same example with configuration url:
 
 ```typescript
-const s = new Storage(
-  "aws://your-key-id:your-access-key?region=eu-west-1"
-);
+const s = new Storage("aws://your-key-id:your-access-key?region=eu-west-1");
 
-const s = new Storage(
-  "aws://your-key-id:your-access-key@the-buck?region=eu-west-1"
-);
+const s = new Storage("aws://your-key-id:your-access-key@the-buck?region=eu-west-1");
 ```
 
 For more information about configuration urls please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#configuration-url).
@@ -106,7 +93,7 @@ For more information about configuration urls please read [this](https://github.
 If you use this adapter to interact with the original Amazon S3 service it is possible to skip the passing in of the `accessKeyId`, `secretAccessKey` and `region`; the AWS SDK will automatically read it from a chain of providers, e.g. from environment variables or the ECS task role, so this will work:
 
 ```typescript
-const s = new Storage({ type: Provider.AWS });
+const s = new Storage({ provider: Provider.AWS });
 // with a config url:
 const s = new Storage("aws://");
 // and even:
@@ -133,6 +120,7 @@ const a = new AdapterAmazonS3();
 const r = await a.listBuckets();
 console.log(r);
 ```
+
 ## API
 
 For a complete description of the Adapter API see [this part](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api) documentation of the Storage Abstraction package readme.

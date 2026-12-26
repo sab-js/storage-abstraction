@@ -10,26 +10,45 @@ import {
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./add_file_params";
 
 // add your custom type here
+// Every value identifies an adapter: a way to connect to a storage provider. So one provider can
+// have several values, e.g. B2, B2_S3 and B2F for Backblaze. Every adapter has exactly one value;
+// that value is what `getProvider()` returns.
+// The alias members (GCS, BACKBLAZE, BACKBLAZE_S3, CLOUDFLARE) share the value of their
+// canonical member so that comparisons like `getProvider() === Provider.CLOUDFLARE` keep working.
 export enum Provider {
   NONE = "none", // initial value for the abstract adapter, don't use this one
   LOCAL = "local", // local testing adapter
-  GCS = "gcs", // Google Cloud Storage
   GS = "gs", // Google Cloud Storage
-  S3 = "s3", // Amazon S3
+  GCS = "gs", // alias of GS
+  S3 = "s3", // Generic S3
   AWS = "aws", // Amazon S3
   AZURE = "azure", // Azure Storage Blob
   B2 = "b2", // BackBlaze B2 using native API with AdapterBackblazeB2
-  BACKBLAZE = "b2", // BackBlaze B2 using native API with AdapterBackblazeB2
-  B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
-  BACKBLAZE_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterAmazonS3
+  BACKBLAZE = "b2", // alias of B2
+  B2_S3 = "b2-s3", // Backblaze B2 using S3 API with AdapterBackblazeS3
+  BACKBLAZE_S3 = "b2-s3", // alias of B2_S3
+  B2F = "b2f", // Backblaze B2 using native API with the functional example AdapterBackblazeB2F
   MINIO = "minio", // Minio using native API with AdapterMinio
-  MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterAmazonS3
-  CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterAmazonS3
-  R2 = "r2", // Cloudflare R2 uses S3 API with AdapterAmazonS3
-  CLOUDFLARE = "r2", // Cloudflare R2 uses S3 API with AdapterAmazonS3
+  MINIO_S3 = "minio-s3", // Minio using S3 API with AdapterMinioS3
+  CUBBIT = "cubbit", // Cubbit uses S3 API with AdapterCubbitS3
+  R2 = "r2", // Cloudflare R2 uses S3 API with AdapterCloudflareS3
+  CLOUDFLARE = "r2", // alias of R2
 }
+
+// Alternative names that are accepted for `provider` in a config object or url,
+// mapped to their canonical Provider value.
+export const providerAliases: { [alias: string]: Provider } = {
+  gcs: Provider.GS,
+  backblaze: Provider.B2,
+  "backblaze-s3": Provider.B2_S3,
+  cloudflare: Provider.R2,
+};
+
 export interface AdapterConfig {
   bucketName?: string;
+  // false: don't check if the bucket exists before working with a file or listing the files,
+  // which saves a request per call; a call can still pass its own checkIfBucketExists option
+  checkIfBucketExists?: boolean;
   [id: string]: any; // eslint-disable-line
 }
 
@@ -150,9 +169,7 @@ export interface IAdapter {
    * @param options additional options for creating a bucket such as access rights
    * @resolves `{value: "ok"}` or `{error: "the generated error message"}`
    */
-  createBucket(
-    ...args: [bucketName?: string, options?: Options] | [options?: Options]
-  ): Promise<ResultObject>;
+  createBucket(...args: [bucketName?: string, options?: Options] | [options?: Options]): Promise<ResultObject>;
 
   /**
    * @param bucketName: deletes all files in the bucket.
@@ -236,8 +253,7 @@ export interface IAdapter {
    */
   getFileAsStream(
     ...args:
-      | [bucketName: string, fileName: string, options?: StreamOptions]
-      | [fileName: string, options?: StreamOptions]
+      [bucketName: string, fileName: string, options?: StreamOptions] | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream>;
 
   /**
@@ -246,9 +262,7 @@ export interface IAdapter {
    * @param options
    */
   getPublicURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject>;
 
   /**
@@ -257,9 +271,7 @@ export interface IAdapter {
    * @param options e.g. { expiresIn: 3600 }
    */
   getSignedURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject>;
 
   /**
@@ -267,7 +279,7 @@ export interface IAdapter {
    * @param fileName name of the file to be removed
    */
   removeFile(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject>;
 
   /**
@@ -285,7 +297,7 @@ export interface IAdapter {
    * @returns the size of the file in bytes
    */
   sizeOf(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectNumber>;
 
   /**
@@ -306,7 +318,7 @@ export interface IAdapter {
    * @returns boolean
    */
   fileExists(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectBoolean>;
 
   /**
@@ -316,8 +328,6 @@ export interface IAdapter {
    * @returns string presigned upload URL
    */
   getPresignedUploadURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject>;
 }

@@ -3,7 +3,9 @@
 > [!NOTE]
 > This package used to be published as `@tweedegolf/sab-adapter-s3`, which is deprecated. If you are upgrading, replace `@tweedegolf/sab-adapter-s3` with `@sab-js/adapter-s3` and use `@sab-js/storage-abstraction` instead of `@tweedegolf/storage-abstraction`.
 
-An adapter that provides an abstraction layer over the API of the Amazon S3 cloud storage service. It supports Amazon S3 and partly S3 compatible providers. The supported partly S3 compatible providers are: Cloudflare R2, Cubbit and the S3 API of Backblaze B2 and MinIO. Other S3 compatible providers may work as well.
+An adapter that provides an abstraction layer over the API of the Amazon S3 cloud storage service. It's meant for Amazon S3 and for services with an S3 compatible API that have no adapter of their own: pass the `endpoint` of the service in the config. It has the same implementation as the Amazon S3 adapter (`@sab-js/adapter-amazon-s3`).
+
+Cloudflare R2, Cubbit and the S3 APIs of Backblaze B2 and MinIO have their own adapter, which handles where the service differs from Amazon S3, like public buckets, public urls and presigned uploads: `@sab-js/adapter-cloudflare-s3`, `@sab-js/adapter-cubbit-s3`, `@sab-js/adapter-backblaze-s3` and `@sab-js/adapter-minio-s3`.
 
 This adapter is one of the adapters that is meant to be used as a plugin of the [Storage Abstraction package](https://www.npmjs.com/package/@sab-js/storage-abstraction). However it can be used standalone as well, see [below](#standalone).
 
@@ -16,11 +18,9 @@ It is also possible to access all the specific functionality of the cloud servic
 If you are new to the Storage Abstraction library you may want to read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#how-it-works) first.
 
 ```typescript
-import { Storage, StorageType } from "@sab-js/storage-abstraction";
+import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: StorageType.S3,
-};
+const configuration = { provider: Provider.S3 };
 
 const storage = new Storage(configuration);
 
@@ -31,13 +31,13 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `type` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
 The configuration object that you pass to the Storage constructor is forwarded to the constructor of the adapter.
 
-The Storage constructor is only interested in the `type` key of the configuration object, all other keys are necessary for configuring the adapter.
+The Storage constructor is only interested in the `provider` key of the configuration object, all other keys are necessary for configuring the adapter.
 
 The Storage constructor expects the configuration to be of type `StorageAdapterConfig`.
 
@@ -50,7 +50,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -60,10 +60,7 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigAmazonS3 extends AdapterConfig {
   region?: string;
   endpoint?: string;
-  credentials?: {
-    accessKeyId?: string;
-    secretAccessKey?: string;
-  };
+  credentials?: { accessKeyId?: string; secretAccessKey?: string };
   accessKeyId?: string;
   secretAccessKey?: string;
 }
@@ -76,17 +73,17 @@ Examples with configuration object:
 ```typescript
 // Cubbit S3 compatible
 const s = new Storage({
-  type: StorageType.S3,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.S3,
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.cubbit.eu/",
   region: "eu-west-1",
 });
 
 const s = new Storage({
-  type: StorageType.S3,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.S3,
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.cubbit.eu/",
   region: "eu-west-1",
   bucketName: "the-buck",
@@ -97,13 +94,9 @@ Same example with configuration url:
 
 ```typescript
 // Cubbit S3 compatible
-const s = new Storage(
-  "s3://your-key-id:your-access-key?endpoint=https://s3.cubbit.eu/&region=auto"
-);
+const s = new Storage("s3://your-key-id:your-access-key?endpoint=https://s3.cubbit.eu/&region=auto");
 
-const s = new Storage(
-  "s3://your-key-id:your-access-key@the-buck?endpoint=https://s3.cubbit.eu/&region=auto"
-);
+const s = new Storage("s3://your-key-id:your-access-key@the-buck?endpoint=https://s3.cubbit.eu/&region=auto");
 ```
 
 For more information about configuration urls please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#configuration-url).
@@ -114,7 +107,7 @@ If you use this adapter to interact with the original Amazon S3 service it is po
 
 ```typescript
 // only for Amazon S3
-const s = new Storage({ type: StorageType.AWS });
+const s = new Storage({ provider: Provider.AWS });
 // with a config url:
 const s = new Storage("aws://");
 // and even:
@@ -132,7 +125,7 @@ AWS_REGION="eu-west-1"
 
 Note that this does _not_ work for S3 compatible services because the AWS SDK doesn't read the endpoint from environment variables.
 
-<!-- 
+<!--
 Also, if you pass a value for `endpoint` in the config, for some reason AWS SDK does not read the environment variables `AWS_REGION` `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` anymore.
 -->
 
@@ -140,19 +133,19 @@ So for S3 compatible services setting a value for `endpoint`, `accessKeyId` and 
 
 For S3 compatible services `region` is mandatory as well but you don't have to pass this in the config because AWS SDK always reads the `AWS_REGION` environment variable if no value is provided in the config. Note that the names of the regions may differ from service to service, see below.
 
->[!NOTE]
->Typically you do not need specify a value for `endpoint` if you use this adapter to connect to Amazon S3.
+> [!NOTE]
+> Typically you do not need specify a value for `endpoint` if you use this adapter to connect to Amazon S3.
 
 ### S3 Compatible Storage
 
-Cloudflare R2, Backblaze B2, Cubbit and MinIO are supported S3 compatible services. You can use the `AdapterAmazonS3` but you have to add a value for `endpoint` in the config.
+With a value for `endpoint` in the config, this adapter also works with Cloudflare R2, Backblaze B2, Cubbit and MinIO, as the examples below show. For these services it's better to use their own adapter though (see above): this adapter treats them like Amazon S3, so for instance making a bucket public or creating a presigned upload url may not work.
 
 #### Cloudflare R2
 
 ```typescript
 const s = new Storage({
-  type: StorageType.S3,
-  region: 'auto'
+  provider: Provider.S3,
+  region: "auto",
   endpoint: R2_ENDPOINT,
   accessKeyId: R2_ACCESS_KEY,
   secretAccessKey: R2_SECRET_KEY,
@@ -176,7 +169,7 @@ You can also set the region using the `AWS_REGION` environment variable.
 
 ```typescript
 const s = new Storage({
-  type: StorageType.S3,
+  provider: Provider.S3,
   region: "eu-central-003",
   endpoint: B2_ENDPOINT,
   accessKeyId: B2_APPLICATION_KEY_ID,
@@ -204,14 +197,14 @@ console.log(r);
 
 Not all S3 compatible cloud services support all Amazon S3 features. Therefor some API methods of the Amazon S3 adapter have limitations when used to access S3 compatible services:
 
-| API method | Service  | Remarks |
-| ---| ---| ---|
-|  `createBucket` | Cloudflare R2| Use web console to make bucket public|
-|   | Backblaze|Use web console to make bucket public|
-|  `bucketIsPublic` | Cloudflare R2|N/A|
-|   | Cubbit|N/A|
-|  `getPublicURL` | Cloudflare R2|N/A|
-|   | Cubbit|Only with options `{noCheck: true}`|
+| API method       | Service       | Remarks                               |
+| ---------------- | ------------- | ------------------------------------- |
+| `createBucket`   | Cloudflare R2 | Use web console to make bucket public |
+|                  | Backblaze     | Use web console to make bucket public |
+| `bucketIsPublic` | Cloudflare R2 | N/A                                   |
+|                  | Cubbit        | N/A                                   |
+| `getPublicURL`   | Cloudflare R2 | N/A                                   |
+|                  | Cubbit        | Only with options `{noCheck: true}`   |
 
 ## API
 

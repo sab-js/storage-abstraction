@@ -15,13 +15,10 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 
 Cloudflare also has a native API. You can use [this adapter](https://www.npmjs.com/package/@sab-js/adapter-backblaze-b2) if you want to use the native API.
 
-
 ```typescript
-import { Storage, StorageType } from "@sab-js/storage-abstraction";
+import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: StorageType.BACKBLAZE_S3,
-};
+const configuration = { provider: Provider.R2 };
 
 const storage = new Storage(configuration);
 
@@ -32,13 +29,13 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `type` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
 The configuration object that you pass to the Storage constructor is forwarded to the constructor of the adapter.
 
-The Storage constructor is only interested in the `type` key of the configuration object, all other keys are necessary for configuring the adapter.
+The Storage constructor is only interested in the `provider` key of the configuration object, all other keys are necessary for configuring the adapter.
 
 The Storage constructor expects the configuration to be of type `StorageAdapterConfig`.
 
@@ -51,7 +48,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -61,16 +58,13 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigS3 extends AdapterConfig {
   region?: string; //
   endpoint: string; // mandatory
-  credentials?: {
-    accessKeyId: string;
-    secretAccessKey: string;
-  };
+  credentials?: { accessKeyId: string; secretAccessKey: string };
   accessKeyId: string;
   secretAccessKey: string;
 }
 ```
 
-Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object. 
+Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object.
 
 Also note that `accessKeyId`, `secretAccessKey` and `endpoint` are mandatory!
 
@@ -80,24 +74,22 @@ Example with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: StorageType.S3,
-  region: 'auto'
+  provider: Provider.R2,
+  region: "auto",
   endpoint: R2_ENDPOINT,
   accessKeyId: R2_ACCESS_KEY,
   secretAccessKey: R2_SECRET_KEY,
 });
 ```
+
 Example with configuration url:
 
 ```typescript
-const s = new Storage(
-  `r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}?endpoint=${R2_ENDPOINT}` 
-);
+const s = new Storage(`r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}?endpoint=${R2_ENDPOINT}`);
 
-const s = new Storage(
-  `r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}@the-buck?endpoint=${R2_ENDPOINT}` 
-);
+const s = new Storage(`r2://${R2_ACCESS_KEY}:${R2_ACCESS_KEY}@the-buck?endpoint=${R2_ENDPOINT}`);
 ```
+
 The endpoint is `https://<ACCOUNT_ID>.<JURISDICTION>.r2.cloudflarestorage.com`. Jurisdiction is optional, e.g. `eu`.
 
 It is mandatory to set a value for `region`, use one of these values:
@@ -135,29 +127,28 @@ The S3 implementation of Cloudflare R2 does not support creating a public bucket
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.createBucket("myBucket", {public: true});
-console.log(value)
-// prints: 
+const { value, error } = s.createBucket("myBucket", { public: true });
+console.log(value);
+// prints:
 // "Bucket 'myBucket' created successfully but you can only make this bucket public using the Cloudflare R2 web console"
 ```
 
-Also there is no way to check if a bucket is public so `bucketIsPublic`. 
+Also there is no way to check if a bucket is public so `bucketIsPublic`.
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.bucketIsPublic("myBucket");
-console.log(error)
-// prints: 
+const { value, error } = s.bucketIsPublic("myBucket");
+console.log(error);
+// prints:
 // "Cloudflare does not support checking if a bucket is public, please use the Cloudflare R2 web console"
 ```
-
 
 Also `getPublicURL` is not supported:
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.getPublicURL("myBucket", "myFile");
-console.log(error)
-// prints: 
+const { value, error } = s.getPublicURL("myBucket", "myFile");
+console.log(error);
+// prints:
 // "Please use the Cloudflare web console to get the public URL."
 ```

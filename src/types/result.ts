@@ -22,30 +22,18 @@ export interface ResultObject {
   error: string | null;
 }
 
-export type ResultObjectNumber = {
-  error: string | null;
-  value: number | null;
-};
+export type ResultObjectNumber = { error: string | null; value: number | null };
 
-export type ResultObjectBoolean = {
-  error: string | null;
-  value: boolean | null;
-};
+export type ResultObjectBoolean = { error: string | null; value: boolean | null };
 
 export type ResultObjectFiles = {
   error: string | null;
   value: Array<[string, number]> | null; // file name, file size
 };
 
-export type ResultObjectBuckets = {
-  error: string | null;
-  value: Array<string> | null;
-};
+export type ResultObjectBuckets = { error: string | null; value: Array<string> | null };
 
-export type ResultObjectStringArray = {
-  error: string | null;
-  value: Array<string> | null;
-};
+export type ResultObjectStringArray = { error: string | null; value: Array<string> | null };
 
 export type ResultObjectKeyValue = {
   error: string | null;
@@ -58,7 +46,4 @@ export type ResultObjectObject = {
   // value: any | null; // eslint-disable-line
 };
 
-export type ResultObjectStream = {
-  error: string | null;
-  value: Readable | null;
-};
+export type ResultObjectStream = { error: string | null; value: Readable | null };

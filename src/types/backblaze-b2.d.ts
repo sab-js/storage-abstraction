@@ -1,7 +1,6 @@
 /// <reference types="node" />
 
-declare module 'backblaze-b2' {
-
+declare module "backblaze-b2" {
   interface B2InitOptions {
     applicationKeyId: string;
     applicationKey: string;
@@ -72,17 +71,17 @@ declare module 'backblaze-b2' {
 
   interface ListFileNamesOpts extends CommonArgs {
     bucketId: string;
-    // startFileName: string;
+    startFileName: string;
     maxFileCount: number;
-    // delimiter: string;
-    // prefix: string;
+    delimiter: string;
+    prefix: string;
   }
 
   interface ListFileVersionsOpts extends CommonArgs {
     bucketId: string;
-    // startFileName: string;
-    // startFileId: string;
-    // maxFileCount: number;
+    startFileName: string;
+    startFileId: string;
+    maxFileCount: number;
   }
 
   interface ListPartsOpts extends CommonArgs {
@@ -159,26 +158,17 @@ declare module 'backblaze-b2' {
     getDownloadAuthorization(opts: GetDownloadAuthorizationOpts): Promise<StandardApiResponse>;
     downloadFileByName(opts: DownlaodFileByNameOpts): Promise<StandardApiResponse>;
     downloadFileById(opts: { fileId: string } & DownloadFileOpts): Promise<StandardApiResponse>;
-    deleteFileVersion(
-      opts: { fileId: string; fileName: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
-    startLargeFile(
-      opts: { bucketId: string; fileName: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    deleteFileVersion(opts: { fileId: string; fileName: string } & CommonArgs): Promise<StandardApiResponse>;
+    startLargeFile(opts: { bucketId: string; fileName: string } & CommonArgs): Promise<StandardApiResponse>;
     getUploadPartUrl(opts: { fileId: string } & CommonArgs): Promise<StandardApiResponse>;
     uploadPart(opts: UploadPartOpts): Promise<StandardApiResponse>;
-    finishLargeFile(
-      opts: { fileId: string; partSha1Array: string[] } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    finishLargeFile(opts: { fileId: string; partSha1Array: string[] } & CommonArgs): Promise<StandardApiResponse>;
     cancelLargeFile(opts: { fileId: string } & CommonArgs): Promise<StandardApiResponse>;
 
     createKey(opts: CreateKeyOpts): Promise<StandardApiResponse>;
     deleteKey(opts: { applicationKeyId: string } & CommonArgs): Promise<StandardApiResponse>;
-    listKeys(
-      opts: { maxKeyCount: number; startApplicationKeyId: string } & CommonArgs
-    ): Promise<StandardApiResponse>;
+    listKeys(opts: { maxKeyCount: number; startApplicationKeyId: string } & CommonArgs): Promise<StandardApiResponse>;
   }
 
   export default B2;
 }
-

@@ -1,12 +1,5 @@
 import path from "path";
-import {
-  IAdapter,
-  AdapterConfig,
-  Options,
-  StreamOptions,
-  StorageAdapterConfig,
-  Provider,
-} from "./types/general";
+import { IAdapter, AdapterConfig, Options, StreamOptions, StorageAdapterConfig, Provider } from "./types/general";
 import { FileBufferParams, FilePathParams, FileStreamParams } from "./types/add_file_params";
 import {
   ResultObject,
@@ -22,6 +15,7 @@ import {
   adapterFunctions,
   getAvailableAdapters,
   getLegacyPackageName,
+  resolveProvider,
 } from "./adapters";
 
 const availableAdapters: string = getAvailableAdapters();
@@ -48,12 +42,13 @@ export class Storage implements IAdapter {
       if (config.indexOf("://") !== -1) {
         provider = config.substring(0, config.indexOf("://"));
       } else {
-        // you can also pass a string that only contains the type, e.g. "gcs"
+        // you can also pass a string that only contains the type, e.g. "gs"
         provider = config;
       }
     } else {
       provider = config.provider;
     }
+    provider = resolveProvider(provider);
     // console.log("provider", provider);
     // console.log("adapterClasses", adapterClasses);
     // console.log("class", adapterClasses[provider], "function", adapterFunctions[type]);
@@ -78,9 +73,7 @@ export class Storage implements IAdapter {
           const legacyPath = getLegacyPackageName(adapterPath);
           try {
             AdapterClass = require(legacyPath)[adapterName];
-            console.warn(
-              `[storage-abstraction] ${legacyPath} is deprecated, please install ${adapterPath} instead`
-            );
+            console.warn(`[storage-abstraction] ${legacyPath} is deprecated, please install ${adapterPath} instead`);
           } catch (_e) {
             throw `could not load adapter ${adapterName}, please install ${adapterPath}`;
           }
@@ -90,14 +83,14 @@ export class Storage implements IAdapter {
       // const AdapterClass = await import(`./${name}`);
       // this.adapter = new AdapterClass[name](args);
     } else if (adapterFunctions[provider]) {
-      const adapterName = adapterClasses[provider][0];
-      const adapterPath = adapterClasses[provider][1];
+      const adapterName = adapterFunctions[provider][0];
+      const adapterPath = adapterFunctions[provider][1];
       // const module = require(path.join(__dirname, name));
       let module: any; // eslint-disable-line
       try {
         module = require(adapterPath);
       } catch (e) {
-        module = require(require(path.join(__dirname, adapterPath)));
+        module = require(path.join(__dirname, adapterName));
       }
       this._adapter = module.createAdapter(config);
     }
@@ -171,9 +164,7 @@ export class Storage implements IAdapter {
 
   // public adapter API
 
-  public async addFile(
-    paramObject: FilePathParams | FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  public async addFile(paramObject: FilePathParams | FileBufferParams | FileStreamParams): Promise<ResultObject> {
     return this.adapter.addFile(paramObject);
   }
 
@@ -189,9 +180,7 @@ export class Storage implements IAdapter {
     return this.adapter.addFileFromStream(params);
   }
 
-  async createBucket(
-    ...args: [bucketName?: string, options?: Options] | [options?: Options]
-  ): Promise<ResultObject> {
+  async createBucket(...args: [bucketName?: string, options?: Options] | [options?: Options]): Promise<ResultObject> {
     return this.adapter.createBucket(...args);
   }
 
@@ -209,29 +198,24 @@ export class Storage implements IAdapter {
 
   async getFileAsStream(
     ...args:
-      | [bucketName: string, fileName: string, options?: StreamOptions]
-      | [fileName: string, options?: StreamOptions]
+      [bucketName: string, fileName: string, options?: StreamOptions] | [fileName: string, options?: StreamOptions]
   ): Promise<ResultObjectStream> {
     return this.adapter.getFileAsStream(...args);
   }
 
   async getPublicURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     return this.adapter.getPublicURL(...args);
   }
   async getSignedURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     return this.adapter.getSignedURL(...args);
   }
 
   async removeFile(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObject> {
     return this.adapter.removeFile(...args);
   }
@@ -243,7 +227,7 @@ export class Storage implements IAdapter {
   }
 
   async sizeOf(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectNumber> {
     return this.adapter.sizeOf(...args);
   }
@@ -257,15 +241,13 @@ export class Storage implements IAdapter {
   }
 
   async fileExists(
-    ...args: [bucketName: string, fileName: string] | [fileName: string]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectBoolean> {
     return this.adapter.fileExists(...args);
   }
 
   async getPresignedUploadURL(
-    ...args:
-      | [bucketName: string, fileName: string, options?: Options]
-      | [fileName: string, options?: Options]
+    ...args: [bucketName: string, fileName: string, options?: Options] | [fileName: string, options?: Options]
   ): Promise<ResultObjectObject> {
     return this.adapter.getPresignedUploadURL(...args);
   }

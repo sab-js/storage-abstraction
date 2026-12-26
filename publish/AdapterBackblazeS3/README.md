@@ -16,11 +16,9 @@ If you are new to the Storage Abstraction library you may want to read [this](ht
 Backblaze B2 also has a native API. You can use [this adapter](https://www.npmjs.com/package/@sab-js/adapter-backblaze-b2) if you want to use the native API.
 
 ```typescript
-import { Storage, StorageType } from "@sab-js/storage-abstraction";
+import { Storage, Provider } from "@sab-js/storage-abstraction";
 
-const configuration = {
-  type: StorageType.BACKBLAZE_S3,
-};
+const configuration = { provider: Provider.B2_S3 };
 
 const storage = new Storage(configuration);
 
@@ -31,7 +29,7 @@ console.log(result);
 
 The Storage class is cloud service agnostic and doesn't know anything about the adapter it uses and adapters are completely interchangeable. It only expects the adapter to have implemented all methods of the `IAdapter` interface, see the [API](https://github.com/sab-js/storage-abstraction/blob/main/README.md#adapter-api).
 
-When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/README.md#register-your-adapter).
+When you create a Storage instance it checks the mandatory `provider` key in the configuration object and then loads the appropriate adapter module automatically from your node_modules folder using `require()`. For more information please read [this](https://github.com/sab-js/storage-abstraction/blob/main/CONTRIBUTING.md#register-your-adapter).
 
 ## Configuration
 
@@ -50,7 +48,7 @@ export interface AdapterConfig {
 }
 
 export interface StorageAdapterConfig extends AdapterConfig {
-  type: string;
+  provider: string;
 }
 ```
 
@@ -60,19 +58,15 @@ The type of the configuration object for this adapter:
 export interface AdapterConfigS3 extends AdapterConfig {
   region?: string; //
   endpoint: string; // mandatory
-  credentials?: {
-    accessKeyId: string;
-    secretAccessKey: string;
-  };
+  credentials?: { accessKeyId: string; secretAccessKey: string };
   accessKeyId: string;
   secretAccessKey: string;
 }
 ```
 
-Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object. 
+Note that region is mandatory for the AWS SDK S3Client but it will also be picked up as environment variable `AWS_REGION`; therefor it is not mandatory in the config object.
 
 Also note that `accessKeyId`, `secretAccessKey` and `endpoint` are mandatory!
-
 
 ## Examples
 
@@ -80,17 +74,17 @@ Examples with configuration object:
 
 ```typescript
 const s = new Storage({
-  type: StorageType.BACKBLAZE_B2,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.B2_S3,
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.eu-central-003.backblazeb2.com",
   region: "eu-central-003",
 });
 
 const s = new Storage({
-  type: StorageType.BACKBLAZE_B2,
-  accessKeyId: 'your-key-id'
-  secretAccessKey: 'your-secret'
+  provider: Provider.B2_S3,
+  accessKeyId: "your-key-id",
+  secretAccessKey: "your-secret",
   endpoint: "https://s3.eu-central-003.backblazeb2.com",
   region: "eu-central-003",
   bucketName: "the-buck",
@@ -136,8 +130,8 @@ The S3 implementation of Backblaze B2 does not support creating a public bucket.
 
 ```typescript
 const s = new Storage(config);
-const {value, error} = s.createBucket("myBucket", {public: true});
-console.log(value)
-// prints: 
+const { value, error } = s.createBucket("myBucket", { public: true });
+console.log(value);
+// prints:
 // `Bucket 'myBucket' created successfully but you can only make this bucket public using the Backblaze B2 web console`
 ```

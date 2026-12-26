@@ -1,3 +1,15 @@
+# 3.1.0
+
+- read [Upgrading from 3.0](https://github.com/sab-js/storage-abstraction/blob/main/changelog.md#upgrading-from-30) before updating from 3.0.x
+- provider aliases (`gcs`, `backblaze`, `backblaze-s3`, `cloudflare`) are resolved to their canonical value (`gs`, `b2`, `b2-s3`, `r2`) in config objects and config urls
+- `Provider.GCS` is now an alias with the value `"gs"` (was `"gcs"`), like the other aliases; `getProvider()` returns `"gs"` for Google Cloud
+- `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options`, for `checkIfBucketExists: false`
+- `AdapterConfig` has the new option `checkIfBucketExists`, see the README
+- new `Provider.B2F` (`"b2f"`) for the functional example adapter for Backblaze B2, which isn't published as a package
+- fixed loading functional adapters (e.g. `b2f`): they were looked up in the list of class adapters, and loading one that isn't installed as a package always failed
+- requires Node.js 22 or newer (`engines` field)
+- README: the examples use `provider` instead of `type`, fixed syntax errors in the presigned upload example, rewrote the chapter about the tests, added a comparison with Flydrive and unstorage
+
 # 3.0.6
 
 - first release published from GitHub Actions using npm trusted publishing, with provenance
@@ -32,7 +44,7 @@
 - removed option `{allVersions: boolean}` for `removeFile`
 - `removeFile` does not fail if the file doesn't exist
 - `deleteBucket` does not fail if the bucket doesn't exist
-- see also the [migration guide](https://github.com/sab-js/storage-abstraction/blob/main/migration_to_api3.0.md)
+- see also the [migration guide](https://github.com/sab-js/storage-abstraction/blob/main/docs/migration_to_api3.0.md)
 
 # 2.2.1
 
@@ -41,11 +53,10 @@
 - added `getPublicURL` and `getSignedURL`
 - added `bucketIsPublic` (does not work for CloudFlare and Cubbit)
 - added extra key to the options object of all `addFile` functions: `useSignedURL` (boolean) &rarr; returns the presigned url instead of the public url when set to `true`
-- added extra key to the options object of `createBucket`:  `public` (boolean) &rarr; creates a public bucket when set to `true`
+- added extra key to the options object of `createBucket`: `public` (boolean) &rarr; creates a public bucket when set to `true`
 - you can call `createBucket` without providing a bucket name. If a bucket name is selected, either in the initialization configuration of by setting one using `setSelectedBucket`, a bucket with that name will be created. If the selected bucket is null, an error will be returned.
 - fix: if you delete the selected bucket, the selected bucket will be set to `null`
 - fix: include @deprecated functions
-
 
 # 2.2.0
 
@@ -87,7 +98,7 @@
 
 # 2.0.0
 
-- Complete overhaul of the API. If you are using API 1.x please read the [migration document](migration_to_api2.1.md)
+- Complete overhaul of the API. If you are using API 1.x please read the [migration document](https://github.com/sab-js/storage-abstraction/blob/main/docs/migration_to_api2.1.md)
 
 # 1.5.6
 

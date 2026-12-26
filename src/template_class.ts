@@ -16,7 +16,7 @@ import { FilePathParams, FileBufferParams, FileStreamParams } from "./types/add_
 
 // stub of a 3rd-party service client library to silence ts-lint
 // see the last line of the constructor below
-export const WrapperLibrary: any = function (config: string | AdapterConfig) { };
+export const WrapperLibrary: any = function (config: string | AdapterConfig) {};
 
 export class AdapterTemplate extends AbstractAdapter {
   // Your storage type, add this type to the enum Provider in ./types.ts
@@ -45,31 +45,21 @@ export class AdapterTemplate extends AbstractAdapter {
 
     // you might need to perform some extra checks
     if (!this._config?.someKey || !this._config?.someOtherKey) {
-      throw new Error(
-        "You must specify a value for both 'someKey' and  'someOtherKey' for storage type 'yourtype'"
-      );
+      throw new Error("You must specify a value for both 'someKey' and  'someOtherKey' for storage type 'yourtype'");
     }
 
     // If you are using a wrapper library, create an instance here
     this._client = new WrapperLibrary(this._config);
   }
 
-  async _getFileAsStream(
-    bucketName: string,
-    fileName: string,
-    options: StreamOptions
-  ): Promise<ResultObjectStream> {
+  async _getFileAsStream(bucketName: string, fileName: string, options: StreamOptions): Promise<ResultObjectStream> {
     // Return a stream that you've created somehow in your adapter or that you pipe
     // directly from your cloud storage.
     const r: Readable = fs.createReadStream("path");
     return { value: r, error: null };
   }
 
-  async _getFileAsURL(
-    bucketName: string,
-    fileName: string,
-    options: Options
-  ): Promise<ResultObject> {
+  async _getFileAsURL(bucketName: string, fileName: string, options: Options): Promise<ResultObject> {
     // Return a public url to the file. Note that you might need extra right to
     // be able to create a public url. In the options object you can pass extra
     // parameters such as an expiration date of the url
@@ -85,9 +75,7 @@ export class AdapterTemplate extends AbstractAdapter {
   // 1. addFileFromPath
   // 2. addFileFromBuffer
   // 3. addFileFromStream
-  async _addFile(
-    params: FilePathParams | FileBufferParams | FileStreamParams
-  ): Promise<ResultObject> {
+  async _addFile(params: FilePathParams | FileBufferParams | FileStreamParams): Promise<ResultObject> {
     return { value: "ok", error: null };
   }
 
@@ -124,10 +112,7 @@ export class AdapterTemplate extends AbstractAdapter {
 
   // Returns the names of all existing buckets, should may be renamed to listBucketNames
   async listBuckets(): Promise<ResultObjectBuckets> {
-    return {
-      value: ["bucket1", "bucket2"],
-      error: null,
-    };
+    return { value: ["bucket1", "bucket2"], error: null };
   }
 
   async _listFiles(bucketName: string, numFiles: number = 1000): Promise<ResultObjectFiles> {

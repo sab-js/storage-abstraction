@@ -1,0 +1,39 @@
+# Local emulators for running the test suite without cloud credentials.
+#
+#   docker compose -f tests/emulators/docker-compose.yml up -d
+#   npm run test-emulators
+#   docker compose -f tests/emulators/docker-compose.yml down
+#
+# Connection settings for these containers live in tests/helpers/scenarios.ts
+
+services:
+  # S3 API, used by the s3, aws, b2-s3, r2 and cubbit adapters
+  s3:
+    image: adobe/s3mock:5.2.3
+    ports:
+      - "9090:9090"
+
+  # Silo, a community fork of MinIO (https://silo.pgsty.com), used by the minio and
+  # minio-s3 adapters; pin a dated release tag, don't use "latest"
+  silo:
+    image: pgsty/silo:RELEASE.2026-12-07T07-00-00Z
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+
+  # Azure Blob Storage
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:3.38.0
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --skipApiVersionCheck --loose
+    ports:
+      - "10000:10000"
+
+  # Google Cloud Storage
+  gcs:
+    image: fsouza/fake-gcs-server:1.56.1
+    command: -scheme http -port 4443 -public-host localhost:4443 -backend memory
+    ports:
+      - "4443:4443"
