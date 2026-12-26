@@ -7,7 +7,7 @@
 
 import fs from "fs";
 import dotenv from "dotenv";
-import { JWT } from "google-auth-library";
+import { JWT, OAuth2Client } from "google-auth-library";
 import { StorageAdapterConfig, Provider } from "../../src/types/general";
 import { createAzureSasToken } from "./azure_utils";
 
@@ -215,9 +215,23 @@ const emulators: Array<ConfigScenario> = [
       publicBuckets: "fake-gcs-server doesn't support IAM policies",
       bucketIsPublic: "fake-gcs-server doesn't support IAM policies",
     },
-    config: () => ({ provider: Provider.GS, apiEndpoint: gcsEndpoint, projectId: "test-project" }),
+    // Since version 9, @google-cloud/storage also authenticates the requests to a custom endpoint;
+    // fake-gcs-server doesn't check the token, so a client with a dummy token is enough
+    config: () => ({
+      provider: Provider.GS,
+      apiEndpoint: gcsEndpoint,
+      projectId: "test-project",
+      authClient: emulatorAuthClient(),
+    }),
   },
 ];
+
+// an auth client with an access token that doesn't expire, for the Google Cloud emulator
+function emulatorAuthClient(): OAuth2Client {
+  const client = new OAuth2Client();
+  client.setCredentials({ access_token: "emulator", expiry_date: Date.now() + 365 * 24 * 60 * 60 * 1000 });
+  return client;
+}
 
 /**
  * Real services, credentials come from .env (locally) or from the GitHub environment

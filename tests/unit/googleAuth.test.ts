@@ -83,7 +83,7 @@ function create(config: string | { [key: string]: unknown }): { storage: Storage
 
 // the auth client that @google-cloud/storage uses
 async function authClientOf(storage: Storage) {
-  return storage.getServiceClient().authClient.getClient();
+  return storage.getServiceClient().storageTransport.authClient.getClient();
 }
 
 // signs a url with the service client, which doesn't connect to Google; returns the email
@@ -112,14 +112,14 @@ describe("Google Cloud credentials", () => {
       assert.ok(client instanceof JWT);
       assert.equal(client.email, serviceAccountKey.client_email);
       assert.equal(client.keyId, serviceAccountKey.private_key_id);
-      assert.equal(await storage.getServiceClient().getProjectId(), "key-project");
+      assert.equal(storage.getServiceClient().projectId, "key-project");
     });
   }
 
   it("a projectId in the config wins over the one in the key", async () => {
     const { storage } = create({ keyFilename: keyPath, projectId: "config-project" });
     assert.equal(storage.configError, null);
-    assert.equal(await storage.getServiceClient().getProjectId(), "config-project");
+    assert.equal(storage.getServiceClient().projectId, "config-project");
   });
 
   it("credentials without type: treated as a service account key", async () => {

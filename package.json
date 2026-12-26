@@ -19,7 +19,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1152.0",
     "@azure/identity": "^4.14.0",
     "@azure/storage-blob": "^12.34.0",
-    "@google-cloud/storage": "^8.4.0",
+    "@google-cloud/storage": "^9.1.0",
     "backblaze-b2": "^1.7.1",
     "glob": "^14.0.6",
     "google-auth-library": "^11.3.4",

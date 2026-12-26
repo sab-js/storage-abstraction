@@ -25,6 +25,9 @@ The API hasn't changed, but some fixes change the behaviour of existing code. Up
 
 - **Node.js**: all packages require Node.js 22 or newer. npm only warns by default, but the installation fails with `engine-strict` and in some pnpm and Yarn setups.
 - **Google Cloud: `getProvider()` returns `"gs"` instead of `"gcs"`**. Compare with `Provider.GS` or `Provider.GCS` (both `"gs"` now) instead of the string `"gcs"`.
+- **Google Cloud: `@google-cloud/storage` 9**. The adapter uses version 9 instead of 8.
+  - If you use the service client (`getServiceClient()`) directly, read the [migration guide](https://github.com/googleapis/google-cloud-node/blob/main/handwritten/storage/MIGRATION.md) of `@google-cloud/storage`: for instance `ApiError` is replaced by `GaxiosError`, and response headers are `Headers` objects.
+  - Version 9 also authenticates the requests to an emulator (`apiEndpoint` or `STORAGE_EMULATOR_HOST`); without credentials they fail with "Could not load the default credentials". For an emulator that doesn't check the token, like fake-gcs-server, pass an `authClient` with a dummy token, e.g. an `OAuth2Client` from `google-auth-library` with `setCredentials({ access_token: "emulator" })`.
 - **Google Cloud: credentials**
   - `keyFilename`, `keyFile` and `credentials` only accept a service account key (a key without `type` counts as one); other credential types (e.g. `authorized_user` from `gcloud auth application-default login`, or `external_account`) result in a config error. Use Application Default Credentials, or pass your own client as `authClient`.
   - using more than one of `keyFilename`, `keyFile`, `credentials` and `authClient` results in a config error

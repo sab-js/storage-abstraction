@@ -18,6 +18,7 @@
 - the option `checkIfBucketExists: false` also works for `sizeOf`, `fileExists`, `removeFile` and `getPresignedUploadURL`; `sizeOf`, `fileExists` and `removeFile` have a new optional argument `options` for it
 - new config option `checkIfBucketExists: false`: skips the check if the bucket exists for all calls that work with files and for `listFiles`, a request less per call; a call can still pass its own `checkIfBucketExists` option
 - `deleteBucket` failed on a bucket with versioning after a file had been removed or overwritten: the older versions stayed in the bucket; `deleteBucket` now removes them first (`clearBucket` keeps them)
+- uses `@google-cloud/storage` 9 instead of 8, which replaces its HTTP layer (teeny-request) with gaxios: downloading a file no longer logs a `MaxListenersExceededWarning`; see Upgrading from 3.0 if you use the service client directly or connect to an emulator
 - requires Node.js 22 or newer (`engines` field)
 - README: new section about authentication, the examples use Application Default Credentials, fixed the config url examples and the names in the standalone example
 

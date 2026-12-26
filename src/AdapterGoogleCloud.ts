@@ -94,7 +94,8 @@ export class AdapterGoogleCloud extends AbstractAdapter {
     if (typeof jwt?.email !== "string" || typeof jwt?.key !== "string") {
       return;
     }
-    const auth = this._client.authClient;
+    // since @google-cloud/storage 9 the GoogleAuth is on the transport
+    const auth = this._client.storageTransport.authClient;
     if (auth.jsonContent === null) {
       auth.jsonContent = { client_email: jwt.email, private_key: jwt.key };
     }
