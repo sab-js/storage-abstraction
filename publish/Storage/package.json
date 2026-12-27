@@ -6,7 +6,10 @@
   "main": "dist/index/Storage.js",
   "types": "dist/index/Storage.d.ts",
   "homepage": "https://github.com/sab-js/storage-abstraction/",
-  "repository": "https://github.com/sab-js/storage-abstraction/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sab-js/storage-abstraction.git"
+  },
   "scripts": {},
   "keywords": [
     "storage abstraction",

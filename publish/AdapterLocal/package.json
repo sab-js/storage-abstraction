@@ -5,7 +5,10 @@
   "main": "dist/index/AdapterLocal.js",
   "types": "dist/index/AdapterLocal.d.ts",
   "homepage": "https://github.com/sab-js/storage-abstraction/",
-  "repository": "https://github.com/sab-js/storage-abstraction/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sab-js/storage-abstraction.git"
+  },
   "dependencies": {
     "glob": "^14.0.6",
     "rimraf": "^6.1.4"
