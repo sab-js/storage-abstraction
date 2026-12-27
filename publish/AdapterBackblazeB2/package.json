@@ -5,7 +5,10 @@
   "main": "dist/index/AdapterBackblazeB2.js",
   "types": "dist/index/AdapterBackblazeB2.d.ts",
   "homepage": "https://github.com/sab-js/storage-abstraction/",
-  "repository": "https://github.com/sab-js/storage-abstraction/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sab-js/storage-abstraction.git"
+  },
   "dependencies": {
     "backblaze-b2": "^1.7.1"
   },

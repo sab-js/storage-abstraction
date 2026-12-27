@@ -5,7 +5,10 @@
   "main": "dist/index/AdapterBackblazeS3.js",
   "types": "dist/index/AdapterBackblazeS3.d.ts",
   "homepage": "https://github.com/sab-js/storage-abstraction/",
-  "repository": "https://github.com/sab-js/storage-abstraction/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sab-js/storage-abstraction.git"
+  },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
     "@aws-sdk/s3-presigned-post": "^3.1152.0",
