@@ -6,6 +6,11 @@ name: publish
 # on npmjs.com.
 #
 # Only publishes from main, which the ci workflow tests on every pull request and every push.
+#
+# Every published package gets an annotated tag "<name>@<version>", e.g.
+# "@sab-js/adapter-s3@3.1.0", on the commit it was built from. The packages have their own
+# versions, so there are no tags for the repository as a whole (the tags v2.x to v3.0.4 are from
+# the time when all packages had the same version).
 
 on:
   # push:
@@ -22,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     name: Publish changed packages
     permissions:
-      contents: read
+      contents: write # to push the tags of the published packages
       id-token: write # needed for trusted publishing and provenance
     steps:
       - name: Only publish from main
@@ -44,6 +49,8 @@ jobs:
         run: npm run check-packages
       - name: Publish packages with a new version
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for dir in publish/*/; do
             name=$(node -p "require('./${dir}package.json').name")
             version=$(node -p "require('./${dir}package.json').version")
@@ -53,5 +60,14 @@ jobs:
               echo "::group::publishing $name@$version"
               (cd "$dir" && npm publish)
               echo "::endgroup::"
+              # tag right away, so a package that fails later doesn't leave the published ones
+              # without a tag; a tag that already exists (a rerun) is left alone
+              tag="$name@$version"
+              if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+                echo "tag $tag already exists"
+              else
+                git tag -a "$tag" -m "$tag" "$GITHUB_SHA"
+                git push origin "refs/tags/$tag"
+              fi
             fi
           done
