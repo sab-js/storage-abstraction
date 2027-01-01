@@ -36,7 +36,7 @@ jobs:
           echo "::error::Packages can only be published from main, this run is for ${GITHUB_REF}"
           exit 1
       - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: "24.x" # trusted publishing needs npm >= 11.5.1
           registry-url: "https://registry.npmjs.org"
